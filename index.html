@@ -1,0 +1,2020 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Nuestro Armario</title>
+<script>
+const SUPABASE_URL      = "https://kgujyuljszymnrbzppdi.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_NJglnzPLoGCJBdHDVKlqkA_4aaSSy6d";
+const TRYON_SPACES      = ["franciszzj/Leffa", "yisol/IDM-VTON"];
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --paper:#ffffff; --ink:#211a1e; --ink-soft:#6f646b; --hair:#ebe5e8; --mist:#f6f3f4;
+  --velvet:#1f1822; --velvet-2:#2a2130; --velvet-3:#332838; --velvet-line:#3d3144;
+  --velvet-ink:#f3edf1; --velvet-mute:#a397a6; --blush:#e8a7b6; --blush-deep:#c77d8f; --danger:#b4374f;
+  --serif:"Bodoni Moda","Bodoni 72",Didot,"Didot LT STD",Georgia,serif;
+  --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r-photo:14px; --r-card:18px; --r-sheet:24px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default;opacity:.4}
+img{display:block}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.closet :focus-visible{outline-color:var(--blush)}
+
+/* ─── arranque ─── */
+.boot{position:fixed;inset:0;display:grid;place-items:center;background:var(--paper);z-index:90;transition:opacity .4s}
+.boot.gone{opacity:0;pointer-events:none}
+.boot-word{font:italic 400 28px/1 var(--serif);color:var(--ink-soft);margin:0}
+
+/* ─── acceso ─── */
+.auth{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:32px 24px}
+.auth-in{width:min(380px,100%)}
+.auth-title{font:400 clamp(56px,16vw,84px)/.92 var(--serif);letter-spacing:-.02em;margin:0 0 20px}
+.auth-title i{font-style:italic;color:var(--blush-deep)}
+.auth-sub{color:var(--ink-soft);margin:0 0 36px;max-width:30ch}
+.auth-form{display:grid;gap:14px}
+.auth-form label{font-size:13px;color:var(--ink-soft)}
+.field{width:100%;border:0;border-bottom:1px solid var(--ink);padding:10px 0;font-size:17px;background:none;border-radius:0}
+.field:focus{outline:none;border-bottom-width:2px;padding-bottom:9px}
+.auth-sent p{margin:0 0 18px}
+.auth-msg{min-height:22px;margin:18px 0 0;font-size:14px;color:var(--danger)}
+.auth-msg.ok{color:var(--ink-soft)}
+
+/* ─── botones ─── */
+.btn-dark{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:13px 22px;font-weight:500}
+.btn-line{background:none;border:1px solid var(--ink);border-radius:999px;padding:12px 20px;font-weight:500}
+.btn-danger{background:none;border:0;color:var(--danger);padding:12px 4px;font-weight:500}
+.pill{border:1px solid var(--hair);background:var(--paper);border-radius:999px;padding:10px 18px;font-weight:500;font-size:14px;transition:background .2s,color .2s,border-color .2s}
+.pill:not(:disabled):hover{border-color:var(--ink)}
+.pill-save.saved{background:var(--ink);border-color:var(--ink);color:#fff}
+
+/* ─── app ─── */
+.app{min-height:100vh}
+.studio{position:relative;display:flex;flex-direction:column;height:min(70vh,760px);height:min(70dvh,760px);min-height:470px;background:var(--paper);padding-bottom:18px}
+.bar{display:flex;align-items:center;gap:10px;padding:14px 18px 8px}
+.brand{font:400 21px/1 var(--serif);letter-spacing:-.01em;white-space:nowrap}
+.demo-tag{position:absolute;top:12px;right:12px;z-index:3;font-size:11px;background:rgba(255,255,255,.9);border:1px solid var(--hair);border-radius:999px;padding:2px 9px;color:var(--ink-soft)}
+.bar-actions{margin-left:auto;display:flex;align-items:center;gap:2px}
+.bar-btn{background:none;border:0;padding:8px 9px;border-radius:999px;font-size:14px;font-weight:500;color:var(--ink-soft);white-space:nowrap}
+.bar-btn:hover{color:var(--ink)}
+.bar-btn[aria-pressed="true"]{color:var(--ink)}
+.bar-btn .n{display:inline-block;min-width:18px;margin-left:2px;padding:0 5px;border-radius:999px;background:var(--blush);color:var(--ink);font-size:11px;line-height:18px;text-align:center}
+.auto-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(--hair);vertical-align:1px}
+.bar-btn[aria-pressed="true"] .auto-dot{background:var(--blush-deep)}
+.me{width:34px;height:34px;border-radius:50%;border:1px solid var(--hair);padding:0;overflow:hidden;background:var(--mist);margin-left:4px}
+.me img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+
+.stage-wrap{flex:1;min-height:0;position:relative;margin:4px 18px 0;display:flex;align-items:center;justify-content:center}
+.stage{position:relative;width:240px;height:320px}
+.stage::before{content:"";position:absolute;left:8%;right:8%;bottom:-14px;height:28px;border-radius:50%;background:radial-gradient(closest-side,rgba(33,26,30,.22),transparent);filter:blur(4px)}
+.layer{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:var(--r-photo);opacity:0;transition:opacity .5s ease;box-shadow:0 1px 0 var(--hair),0 30px 60px -34px rgba(33,26,30,.5);background:var(--mist)}
+.layer.on{opacity:1}
+.stage.dim .layer.on{filter:saturate(.7);opacity:.55}
+
+.empty{position:absolute;inset:0;border:1px dashed #d8cfd4;border-radius:var(--r-photo);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;background:var(--paper)}
+.empty svg{width:34%;max-height:44%;color:#cbbfc6;margin-bottom:14px}
+.empty h2{font:400 26px/1.1 var(--serif);margin:0 0 8px}
+.empty p{color:var(--ink-soft);margin:0 0 18px;font-size:14px;max-width:26ch}
+
+.badge{position:absolute;top:12px;left:12px;margin:0;background:rgba(255,255,255,.9);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none}
+.badge.show{opacity:1}
+.dress-btn{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);white-space:nowrap;box-shadow:0 10px 30px -10px rgba(0,0,0,.4)}
+
+.loader{position:absolute;inset:0;border-radius:var(--r-photo);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(255,255,255,.6);-webkit-backdrop-filter:blur(10px) saturate(.85);backdrop-filter:blur(10px) saturate(.85);animation:veil .35s ease both}
+@keyframes veil{from{opacity:0}to{opacity:1}}
+.seam{position:absolute;top:0;bottom:0;left:0;width:90px;transform:translateX(-90px);animation:seam 2.8s cubic-bezier(.65,0,.35,1) infinite alternate;pointer-events:none}
+.seam::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent)}
+.seam::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:repeating-linear-gradient(180deg,var(--ink) 0 7px,transparent 7px 13px);opacity:.45}
+@keyframes seam{to{transform:translateX(var(--seam-end,300px))}}
+.loader-title{position:relative;font:italic 400 clamp(22px,4.4vw,30px)/1.1 var(--serif);margin:0 0 8px}
+.loader-sub{position:relative;margin:0;font-size:13px;color:var(--ink-soft);min-height:20px;transition:opacity .3s}
+.loader-time{position:relative;margin:10px 0 0;font-size:12px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+
+.studio-foot{padding:16px 18px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.note{margin:0;min-height:20px;font-size:13px;color:var(--ink-soft);text-align:center;max-width:46ch}
+.note.err{color:var(--danger)}
+.note button{background:none;border:0;padding:0 0 0 6px;text-decoration:underline;color:inherit;font-size:13px}
+.actions{display:flex;gap:10px;justify-content:center}
+
+/* ─── clóset (cajón de terciopelo) ─── */
+.closet{position:relative;z-index:2;background:var(--velvet);color:var(--velvet-ink);border-radius:26px 26px 0 0;margin-top:-6px;padding:20px 0 calc(28px + env(safe-area-inset-bottom));min-height:46vh}
+.climate{display:flex;gap:8px;overflow-x:auto;padding:0 18px 6px;scrollbar-width:none}
+.climate::-webkit-scrollbar,.track::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--velvet-line);background:none;color:var(--velvet-mute);border-radius:999px;padding:6px 14px;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--velvet-ink);border-color:var(--velvet-ink);color:var(--velvet)}
+.rail{padding:18px 0 4px}
+.rail-head{display:flex;align-items:baseline;gap:10px;padding:0 18px 10px}
+.rail-head h3{margin:0;font:italic 400 23px/1 var(--serif);letter-spacing:-.005em}
+.rail-head .count{font-size:12px;color:var(--velvet-mute)}
+.rail-head .tools{margin-left:auto;display:flex;align-items:center;gap:6px}
+.add-btn{width:30px;height:30px;border-radius:50%;border:1px solid var(--velvet-line);background:none;color:var(--velvet-ink);font-size:18px;line-height:1;display:grid;place-items:center;padding:0}
+.hide-btn{background:none;border:0;color:var(--velvet-mute);font-size:13px;padding:6px 8px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--velvet-line)}
+.hide-btn:hover{color:var(--velvet-ink)}
+.rail.is-hidden h3{opacity:.4}
+.rail.is-hidden .track{display:none}
+.track{display:flex;gap:10px;overflow-x:auto;padding:2px 18px 12px;scroll-snap-type:x proximity;scroll-padding:18px}
+.card{position:relative;flex:0 0 auto;width:108px;height:138px;border-radius:var(--r-card);border:1px solid transparent;background:radial-gradient(120% 80% at 50% 0%,var(--velvet-3),var(--velvet-2));padding:12px 10px 24px;scroll-snap-align:start;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:border-color .2s,transform .15s}
+.card:active{transform:scale(.97)}
+.card img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45));pointer-events:none}
+.card .nm{position:absolute;left:10px;right:10px;bottom:7px;font-size:11px;color:var(--velvet-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.card[aria-pressed="true"]{border-color:var(--blush)}
+.card[aria-pressed="true"]::after{content:"✓";position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;background:var(--blush);color:var(--velvet);font-size:12px;font-weight:600;display:grid;place-items:center}
+.card .edit{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:var(--velvet-ink);font-size:13px;line-height:1;padding:0;opacity:0;transition:opacity .2s}
+@media (hover:hover){.card:hover .edit,.card .edit:focus-visible{opacity:1}}
+.card.fresh{animation:fresh 1.6s ease}
+@keyframes fresh{0%,100%{box-shadow:0 0 0 0 transparent}30%{box-shadow:0 0 0 3px var(--blush)}}
+.card.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px dashed var(--velvet-line);background:none;color:var(--velvet-mute);font-size:13px;padding:10px}
+.card.add span{font-size:24px;line-height:1;color:var(--velvet-ink)}
+.card .ph{display:block;width:100%;height:100%;border-radius:10px;background-color:var(--velvet-3)}
+.ph-fail{display:block;width:100%;height:100%;border-radius:inherit;background:var(--mist) center/34% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30' fill='none' stroke='%23b9adb4' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M20 4a3 3 0 1 1 3 3c-1.5 0-3 1-3 2.5V11M20 11 3 25h34L20 11Z'/%3E%3C/svg%3E")}
+.card .ph-fail{background-color:var(--velvet-3);border-radius:10px}
+.tile-img .ph{display:block;width:100%;height:100%;background-color:var(--mist)}
+.me .ph-fail{border-radius:50%}
+.preview-msg{margin:0;padding:0 24px;text-align:center;color:var(--ink-soft);font-size:14px}
+.engine{margin:22px 0 0;padding:18px 0 0;border-top:1px solid var(--hair)}
+.engine-label{margin:0;font-size:13px;color:var(--ink-soft)}
+.engine .seg{margin:8px 0 14px}
+.token{display:block;font-size:13px;color:var(--ink-soft)}
+.closet-foot{margin:14px 18px 0;font-size:12px;color:var(--velvet-mute)}
+
+/* ─── hojas ─── */
+.sheet{position:fixed;inset:0;z-index:60}
+.scrim{position:absolute;inset:0;background:rgba(20,14,18,.42);animation:veil .25s}
+.panel{position:absolute;left:0;right:0;bottom:0;max-height:92vh;max-height:92dvh;overflow:auto;background:var(--paper);border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding:20px 20px calc(22px + env(safe-area-inset-bottom));animation:rise .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+.panel-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.panel-head h2{margin:0;font:400 28px/1.1 var(--serif);letter-spacing:-.01em}
+.x{margin-left:auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--hair);background:none;font-size:15px}
+.preview{position:relative;height:280px;border-radius:var(--r-card);overflow:hidden;background:var(--mist);display:grid;place-items:center}
+.preview.checker{background-color:#fbf9fa;background-image:linear-gradient(45deg,#efe9ec 25%,transparent 25%,transparent 75%,#efe9ec 75%),linear-gradient(45deg,#efe9ec 25%,transparent 25%,transparent 75%,#efe9ec 75%);background-size:22px 22px;background-position:0 0,11px 11px}
+.preview img{max-width:86%;max-height:88%;object-fit:contain}
+.work{position:absolute;left:16px;right:16px;bottom:14px;background:rgba(255,255,255,.92);border-radius:12px;padding:10px 12px;font-size:13px}
+.work p{margin:0 0 6px}
+.track-bar{height:3px;background:var(--hair);border-radius:3px;overflow:hidden}
+.track-bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
+.seg{display:flex;gap:6px;margin:12px 0 0;padding:4px;background:var(--mist);border-radius:999px}
+.seg button{flex:1;border:0;background:none;border-radius:999px;padding:8px;font-size:13px;font-weight:500;color:var(--ink-soft)}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(33,26,30,.12)}
+.form{display:grid;gap:18px;margin-top:18px}
+.form label,.form legend{display:block;font-size:13px;color:var(--ink-soft);padding:0}
+.form fieldset{border:0;margin:0;padding:0}
+.form .field{margin-top:2px}
+.color-line{display:flex;align-items:center;gap:10px}
+.swatch{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:1px solid var(--hair)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips button{border:1px solid var(--hair);background:none;border-radius:999px;padding:7px 14px;font-size:14px}
+.chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.form-actions{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin-top:4px}
+.tabs{display:flex;gap:18px;margin:0 0 16px;border-bottom:1px solid var(--hair)}
+.tabs button{border:0;background:none;padding:8px 0 10px;color:var(--ink-soft);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px}
+.tile{margin:0;position:relative}
+.tile-img{display:block;width:100%;aspect-ratio:3/4;border:0;padding:0;border-radius:var(--r-photo);overflow:hidden;background:var(--mist)}
+.tile-img img{width:100%;height:100%;object-fit:cover}
+.tile figcaption{font-size:12px;color:var(--ink-soft);margin-top:6px;line-height:1.35}
+.tile-fav{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:15px;line-height:1}
+.tile-fav[aria-pressed="true"]{color:var(--blush-deep)}
+.muted{color:var(--ink-soft);font-size:14px}
+.me-photo{width:min(220px,60%);aspect-ratio:3/4;border-radius:var(--r-photo);overflow:hidden;background:var(--mist);margin:0 auto 16px}
+.me-photo img{width:100%;height:100%;object-fit:cover}
+.tips{margin:0 0 18px;padding-left:18px;color:var(--ink-soft);font-size:14px}
+.tips li{margin:3px 0}
+.me-actions{display:flex;gap:10px;flex-wrap:wrap}
+.fine{font-size:12px;color:var(--ink-soft);margin:16px 0 0}
+
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;border-radius:16px;padding:11px 18px;font-size:14px;line-height:1.4;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:80;max-width:min(92vw,460px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (min-width:900px){
+  .app{display:grid;grid-template-columns:minmax(440px,1fr) minmax(420px,560px);height:100vh;overflow:hidden}
+  .studio{height:100vh;min-height:0}
+  .closet{height:100vh;overflow:auto;border-radius:0;margin:0;padding-top:28px}
+  .panel{left:50%;right:auto;top:50%;bottom:auto;width:min(560px,92vw);transform:translate(-50%,-50%);border-radius:var(--r-sheet);animation:pop .25s ease}
+  @keyframes pop{from{opacity:0;transform:translate(-50%,-48%)}}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .seam{display:none}
+}
+</style>
+</head>
+<body>
+<div id="boot" class="boot"><p class="boot-word">Nuestro Armario</p></div>
+
+<section id="auth" class="auth" hidden>
+  <div class="auth-in">
+    <h1 class="auth-title">Nuestro<br><i>Armario</i></h1>
+    <p class="auth-sub">Su foto, su clóset y cada look que armen, guardados en la nube.</p>
+    <form id="authForm" class="auth-form" novalidate>
+      <label for="authEmail">Tu correo</label>
+      <input id="authEmail" class="field" type="email" autocomplete="email" inputmode="email" placeholder="nombre@correo.com" required>
+      <button class="btn-dark" type="submit" id="authSend">Enviarme el enlace</button>
+    </form>
+    <div id="authSent" class="auth-sent" hidden>
+      <p>Te enviamos un enlace a <b id="authTo"></b>. Ábrelo en este mismo dispositivo y entrarás directo.</p>
+      <button class="btn-line" id="authBack" type="button">Usar otro correo</button>
+    </div>
+    <p id="authMsg" class="auth-msg" role="status"></p>
+  </div>
+</section>
+
+<main id="app" class="app" hidden>
+  <section class="studio" aria-label="Estudio">
+    <header class="bar">
+      <span class="brand">Nuestro Armario</span>
+      <nav class="bar-actions">
+        <button id="btnLooks" class="bar-btn" type="button">Looks<span id="looksCount" class="n" hidden></span></button>
+        <button id="btnAuto" class="bar-btn" type="button" aria-pressed="true" title="Generar el look al elegir prendas"><span class="auto-dot"></span>Auto</button>
+        <button id="btnMe" class="me" type="button" aria-label="Su foto y cuenta"><img id="meThumb" alt="" hidden></button>
+      </nav>
+    </header>
+    <div id="stageWrap" class="stage-wrap">
+      <div id="stage" class="stage">
+        <img class="layer" id="layerA" alt="Look actual">
+        <img class="layer" id="layerB" alt="Look actual">
+        <div id="emptyStage" class="empty" hidden>
+          <svg viewBox="0 0 60 150" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" aria-hidden="true">
+            <ellipse cx="30" cy="11" rx="7" ry="8.5"/>
+            <path d="M27 19.5v4M33 19.5v4M18 27c4-2.5 8-3.5 12-3.5s8 1 12 3.5M18 27c-3 10-4 22-3 34M42 27c3 10 4 22 3 34M21 30c1 8 2 15 4.5 21M39 30c-1 8-2 15-4.5 21M25.5 51c-3 6-5 12-5 16 5 2 14 2 19 0 0-4-2-10-5-16M24 69l-2 36 1 38M36 69l2 36-1 38M29 72l-.5 34M31 72l.5 34"/>
+          </svg>
+          <h2>Primero, su foto</h2>
+          <p>De cuerpo entero, de frente y con buena luz. La IA la vestirá con las prendas del clóset.</p>
+          <button class="btn-dark" id="emptyUpload" type="button">Subir su foto</button>
+        </div>
+        <button id="dressBtn" class="btn-dark dress-btn" type="button" hidden>Vestir este look</button>
+        <div id="loader" class="loader" hidden role="status" aria-live="polite">
+          <div class="seam" aria-hidden="true"></div>
+          <p class="loader-title">Vistiendo el look…</p>
+          <p class="loader-sub" id="loaderSub"></p>
+          <p class="loader-time" id="loaderTime"></p>
+        </div>
+        <p id="badge" class="badge" aria-hidden="true"></p>
+        <span id="demoTag" class="demo-tag" title="Sin claves de Supabase: nada se guarda en la nube y no se usa IA" hidden>Demo</span>
+      </div>
+    </div>
+    <div class="studio-foot">
+      <p id="note" class="note" role="status"></p>
+      <div class="actions">
+        <button id="btnRegen" class="pill" type="button" disabled>↻ Regenerate</button>
+        <button id="btnSave" class="pill pill-save" type="button" disabled>♡ Guardar</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="closet" aria-label="Clóset">
+    <div class="climate" id="climate" role="group" aria-label="Filtrar por clima"></div>
+    <div id="rails"></div>
+    <p class="closet-foot">Mantén presionada una prenda (o pulsa E sobre ella) para editarla o eliminarla.</p>
+  </section>
+</main>
+
+<div class="sheet" id="sheetAdd" role="dialog" aria-modal="true" aria-labelledby="addTitle" hidden>
+  <div class="scrim" data-close></div>
+  <div class="panel">
+    <header class="panel-head"><h2 id="addTitle">Nueva prenda</h2><button class="x" type="button" data-close aria-label="Cerrar">✕</button></header>
+    <div id="addPreview" class="preview">
+      <img id="addImg" alt="" hidden>
+      <p id="addMsg" class="preview-msg" hidden>No se pudo cargar la imagen de esta prenda.</p>
+      <button id="addPick" class="btn-line" type="button">Elegir foto de la prenda</button>
+      <div id="addWork" class="work" hidden><p id="addWorkText">Quitando el fondo…</p><div class="track-bar"><i id="addBar"></i></div></div>
+    </div>
+    <div id="addMode" class="seg" role="group" aria-label="Versión de la foto" hidden>
+      <button type="button" data-mode="cut" aria-pressed="true">Sin fondo</button>
+      <button type="button" data-mode="orig" aria-pressed="false">Foto original</button>
+    </div>
+    <form id="addForm" class="form" novalidate>
+      <label>Nombre<input id="fName" class="field" maxlength="80" autocomplete="off" required></label>
+      <fieldset><legend>Categoría</legend><div class="chips" id="fCat"></div></fieldset>
+      <label>Color<span class="color-line"><span id="fSwatch" class="swatch"></span><input id="fColor" class="field" maxlength="40" autocomplete="off" placeholder="blanco"></span></label>
+      <fieldset><legend>Clima</legend><div class="chips" id="fClima"></div></fieldset>
+      <div class="form-actions">
+        <button type="button" id="addDelete" class="btn-danger" hidden>Eliminar prenda</button>
+        <button type="submit" class="btn-dark" id="addSave">Guardar en el clóset</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="sheet" id="sheetLooks" role="dialog" aria-modal="true" aria-labelledby="looksTitle" hidden>
+  <div class="scrim" data-close></div>
+  <div class="panel">
+    <header class="panel-head"><h2 id="looksTitle">Looks</h2><button class="x" type="button" data-close aria-label="Cerrar">✕</button></header>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="fav" aria-selected="true">Guardados</button>
+      <button type="button" role="tab" data-tab="recent" aria-selected="false">Recientes</button>
+    </div>
+    <div id="looksGrid" class="grid"></div>
+    <p id="looksEmpty" class="muted" hidden></p>
+  </div>
+</div>
+
+<div class="sheet" id="sheetMe" role="dialog" aria-modal="true" aria-labelledby="meTitle" hidden>
+  <div class="scrim" data-close></div>
+  <div class="panel">
+    <header class="panel-head"><h2 id="meTitle">Su foto</h2><button class="x" type="button" data-close aria-label="Cerrar">✕</button></header>
+    <div class="me-photo"><img id="meBig" alt="Foto base" hidden></div>
+    <ul class="tips">
+      <li>Cuerpo entero, de frente, brazos un poco separados.</li>
+      <li>Ropa ajustada y fondo despejado: la IA reconoce mejor la figura.</li>
+      <li>Luz pareja, sin contraluz.</li>
+    </ul>
+    <div class="me-actions">
+      <button class="btn-dark" id="meUpload" type="button">Cambiar foto</button>
+      <button class="btn-line" id="meOut" type="button">Salir</button>
+    </div>
+    <section class="engine" aria-labelledby="engineLabel">
+      <p class="engine-label" id="engineLabel">Probador</p>
+      <div class="seg" id="engineSeg" role="group" aria-labelledby="engineLabel">
+        <button type="button" data-engine="auto" aria-pressed="true">IA gratis + respaldo</button>
+        <button type="button" data-engine="local" aria-pressed="false">Solo vista rápida</button>
+      </div>
+      <label class="token">Token de Hugging Face (opcional)
+        <input id="hfToken" class="field" type="password" placeholder="hf_…" autocomplete="off" spellcheck="false">
+      </label>
+      <p class="fine">Sin token, Hugging Face da 2 minutos de GPU al día; con el token de lectura de una cuenta gratis, 5. Se guarda solo en este navegador.</p>
+    </section>
+    <p class="fine" id="meInfo"></p>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<input type="file" id="fileGarment" accept="image/*,.webp,.png,.jpg,.jpeg" hidden>
+<input type="file" id="fileAvatar" accept="image/*,.webp,.png,.jpg,.jpeg" hidden>
+
+<script type="module">
+/* ═════════════════════════════ Base ═════════════════════════════ */
+const DEMO = !SUPABASE_ANON_KEY || /TU-PROYECTO|TU-ANON-KEY/.test(SUPABASE_URL + SUPABASE_ANON_KEY);
+const CDN = {
+  supabase: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
+  bg: 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm',
+  gradio: 'https://cdn.jsdelivr.net/npm/@gradio/client@2/dist/index.min.js',
+};
+const BG_MODEL = 'isnet_quint8';            // 'isnet_fp16' da bordes más finos, pero pesa el doble
+const BUCKET = 'closet-media';
+const CATS = [
+  { key: 'tops', slot: 'top', label: 'Tops', one: 'Top' },
+  { key: 'bottoms', slot: 'bottom', label: 'Bottoms', one: 'Bottom' },
+  { key: 'dresses', slot: 'dress', label: 'Dresses', one: 'Vestido' },
+  { key: 'outerwear', slot: 'outerwear', label: 'Outerwear', one: 'Abrigo' },
+  { key: 'shoes', slot: 'shoes', label: 'Shoes', one: 'Zapatos' },
+];
+const SLOTS = CATS.map((c) => c.slot);
+const CLIMAS = [['todo', 'Todo'], ['calido', 'Cálido'], ['templado', 'Templado'], ['frio', 'Frío'], ['lluvia', 'Lluvia']];
+const COLORS = [['blanco', '#f4f3ef'], ['crema', '#eee3cc'], ['beige', '#d6c09c'], ['camel', '#b4884f'], ['café', '#6a4630'], ['negro', '#1c1a1b'], ['gris', '#8b8a8c'], ['gris claro', '#c8c7c9'], ['rojo', '#c0392b'], ['vinotinto', '#6e1f2f'], ['rosado', '#e8a7b6'], ['fucsia', '#d63384'], ['naranja', '#e67e22'], ['amarillo', '#f0c419'], ['verde', '#2e8b57'], ['verde oliva', '#6b7a3a'], ['menta', '#a8dcc5'], ['azul', '#2f5fb3'], ['azul marino', '#1f2c4c'], ['celeste', '#8ec5e8'], ['jean', '#4a6a96'], ['morado', '#6c3fa0'], ['lila', '#b9a2d8'], ['dorado', '#c9a227'], ['plateado', '#b8bcc2']];
+
+const $ = (s, r = document) => r.querySelector(s);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
+const aiPath = (p) => p.replace(/\.(png|jpe?g|webp)$/i, '') + '.ai.jpg';
+const catOf = (key) => CATS.find((c) => c.key === key);
+
+function toast(msg, ms = 2600) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+const Sheet = {
+  stack: [],
+  open(id) {
+    const el = $('#' + id);
+    el.hidden = false;
+    this.stack.push({ id, back: document.activeElement });
+    setTimeout(() => el.querySelector('.panel button, .panel input')?.focus({ preventScroll: true }), 30);
+  },
+  close(id) {
+    const el = $('#' + id);
+    if (el.hidden) return;
+    el.hidden = true;
+    const i = this.stack.findIndex((s) => s.id === id);
+    const [s] = i >= 0 ? this.stack.splice(i, 1) : [];
+    s?.back?.focus?.({ preventScroll: true });
+  },
+};
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('[data-close]');
+  if (c) Sheet.close(c.closest('.sheet').id);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && Sheet.stack.length) Sheet.close(Sheet.stack.at(-1).id);
+});
+
+/* ═══════════════════════ Imágenes (canvas) ═══════════════════════
+   Todo lo que se sube pasa primero por un <canvas>: se decodifica (respetando
+   la rotación EXIF), se reduce y se vuelve a codificar como PNG o JPEG.
+   A Storage nunca llega el archivo original (ni WebP, ni HEIC, ni GIF). */
+const IMG_EXT = /\.(jpe?g|jfif|png|webp|gif|bmp|avif|heic|heif)$/i;
+const IMG_MAX_MB = 40;
+const Img = {
+  load(src) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => (img.naturalWidth ? res(img) : rej(new Error('vacía')));
+      img.onerror = () => rej(new Error('formato'));
+      img.src = src;
+    });
+  },
+  async fromBlob(blob) {
+    const url = URL.createObjectURL(blob);
+    try { return await Img.load(url); } finally { URL.revokeObjectURL(url); }
+  },
+  /** Decodifica con createImageBitmap (aplica EXIF) y, si no se puede, con <img>. */
+  async decode(blob) {
+    if (typeof createImageBitmap === 'function') {
+      try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); } catch {}
+    }
+    return Img.fromBlob(blob);
+  },
+  /** Valida y decodifica un archivo elegido. El tipo MIME puede venir vacío o como
+      application/octet-stream (pasa en Android/Windows con .webp): se acepta si la extensión
+      es de imagen o si el navegador logra decodificarlo. */
+  async fromFile(file, { min = 64 } = {}) {
+    if (!file) throw new Error('No elegiste ninguna foto.');
+    const name = file.name || '';
+    const type = (file.type || '').toLowerCase();
+    const heic = /hei[cf]/.test(type) || /\.hei[cf]$/i.test(name);
+    if (type === 'image/svg+xml' || /\.svg$/i.test(name)) throw new Error('Los SVG no sirven: usa una foto JPG, PNG o WebP.');
+    const looksImage = type.startsWith('image/') || IMG_EXT.test(name) || type === '' || type === 'application/octet-stream';
+    if (!looksImage) throw new Error('Ese archivo no es una imagen. Usa JPG, PNG o WebP.');
+    if (!file.size) throw new Error('El archivo está vacío.');
+    if (file.size > IMG_MAX_MB * 1048576) throw new Error(`La foto pesa más de ${IMG_MAX_MB} MB. Usa una más liviana o una captura.`);
+    let src;
+    try { src = await Img.decode(file); } catch {
+      throw new Error(heic
+        ? 'Este navegador no abre fotos HEIC. En el iPhone: Ajustes → Cámara → Formatos → Más compatible, o expórtala como JPG.'
+        : type.startsWith('image/') || IMG_EXT.test(name) ? 'No pude abrir esa imagen (puede estar dañada). Prueba con un JPG, PNG o WebP.' : 'Ese archivo no es una imagen. Usa JPG, PNG o WebP.');
+    }
+    const [w, h] = Img.size(src);
+    if (!w || !h || Math.min(w, h) < min) {
+      src.close?.();
+      throw new Error(`La imagen es muy pequeña (${w}×${h} px). Usa una de al menos ${min} px por lado.`);
+    }
+    return src;
+  },
+  /** Archivo → canvas (máx. `max` px por lado) + si trae transparencia. */
+  async normalize(file, { max = 1024, min = 64 } = {}) {
+    const src = await Img.fromFile(file, { min });
+    try {
+      const canvas = Img.fit(src, max);
+      return { canvas, alpha: Img.alphaRatio(canvas) };
+    } finally { src.close?.(); }
+  },
+  /** Proporción de píxeles transparentes (0 en un JPEG). */
+  alphaRatio(c) {
+    const s = Img.canvas(64, 64);
+    const x = s.getContext('2d', { willReadFrequently: true });
+    x.drawImage(c, 0, 0, 64, 64);
+    const d = x.getImageData(0, 0, 64, 64).data;
+    let n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] < 250) n++;
+    return n / (64 * 64);
+  },
+  /** JPEG siempre sobre blanco: lo transparente nunca queda negro. */
+  jpeg: (c, q = 0.92) => Img.blob(Img.flatten(c), 'image/jpeg', q),
+  png: (c) => Img.blob(c, 'image/png'),
+  canvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w));
+    c.height = Math.max(1, Math.round(h));
+    return c;
+  },
+  size: (src) => [src.naturalWidth || src.width, src.naturalHeight || src.height],
+  fit(src, max) {
+    const [w, h] = Img.size(src);
+    const s = Math.min(1, max / Math.max(w, h));
+    const c = Img.canvas(w * s, h * s);
+    const x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  },
+  blob(c, type = 'image/png', q = 0.92) {
+    return new Promise((res, rej) => c.toBlob((b) => (b && b.type === type ? res(b) : rej(new Error('No pude convertir la imagen en el navegador.'))), type, q));
+  },
+  trim(c, pad = 0.05) {
+    const { width: w, height: h } = c;
+    const d = c.getContext('2d').getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1, n = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (d[(y * w + x) * 4 + 3] > 12) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (x1 < 0) return { canvas: c, ratio: 0 };
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1, p = Math.round(Math.max(bw, bh) * pad);
+    const out = Img.canvas(bw + p * 2, bh + p * 2);
+    out.getContext('2d').drawImage(c, x0, y0, bw, bh, p, p, bw, bh);
+    return { canvas: out, ratio: n / (w * h) };
+  },
+  flatten(c, bg = '#ffffff') {
+    const out = Img.canvas(c.width, c.height);
+    const x = out.getContext('2d');
+    x.fillStyle = bg;
+    x.fillRect(0, 0, out.width, out.height);
+    x.drawImage(c, 0, 0);
+    return out;
+  },
+  /** Color dominante de los píxeles visibles (o del centro si la foto tiene fondo). */
+  dominant(c, centerOnly = false) {
+    const s = Img.canvas(48, 48);
+    const x = s.getContext('2d', { willReadFrequently: true });
+    if (centerOnly) x.drawImage(c, c.width * 0.25, c.height * 0.2, c.width * 0.5, c.height * 0.6, 0, 0, 48, 48);
+    else x.drawImage(c, 0, 0, 48, 48);
+    const d = x.getImageData(0, 0, 48, 48).data;
+    const buckets = new Map();
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 200) continue;
+      const k = ((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4);
+      const b = buckets.get(k) || [0, 0, 0, 0];
+      b[0] += d[i]; b[1] += d[i + 1]; b[2] += d[i + 2]; b[3]++;
+      buckets.set(k, b);
+    }
+    let best = null;
+    for (const b of buckets.values()) if (!best || b[3] > best[3]) best = b;
+    if (!best) return { hex: '#cccccc', name: '' };
+    const rgb = best.slice(0, 3).map((v) => Math.round(v / best[3]));
+    const hex = '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('');
+    let name = '', dist = Infinity;
+    for (const [n, h] of COLORS) {
+      const q = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+      const rm = (rgb[0] + q[0]) / 2;
+      const dd = (2 + rm / 256) * (rgb[0] - q[0]) ** 2 + 4 * (rgb[1] - q[1]) ** 2 + (2 + (255 - rm) / 256) * (rgb[2] - q[2]) ** 2;
+      if (dd < dist) { dist = dd; name = n; }
+    }
+    return { hex, name };
+  },
+  /** Foto base 768×1024 (3:4), el formato que mejor aceptan los modelos de try-on. */
+  avatar(img) {
+    const W = 768, H = 1024;
+    const [iw, ih] = Img.size(img);
+    const c = Img.canvas(W, H);
+    const x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    // Color de relleno: promedio del borde opaco de la foto; si el borde es transparente, blanco.
+    const t = Img.canvas(16, 16);
+    const tx = t.getContext('2d', { willReadFrequently: true });
+    tx.drawImage(img, 0, 0, 16, 16);
+    const d = tx.getImageData(0, 0, 16, 16).data;
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let i = 0; i < 16; i++) for (const [px, py] of [[i, 0], [i, 15], [0, i], [15, i]]) {
+      const k = (py * 16 + px) * 4;
+      if (d[k + 3] > 200) { r += d[k]; g += d[k + 1]; b += d[k + 2]; n++; }
+    }
+    x.fillStyle = n > 8 ? `rgb(${(r / n) | 0},${(g / n) | 0},${(b / n) | 0})` : '#ffffff';
+    x.fillRect(0, 0, W, H);
+    const s = Math.abs(iw / ih - 0.75) < 0.09 ? Math.max(W / iw, H / ih) : Math.min(W / iw, H / ih);
+    x.drawImage(img, (W - iw * s) / 2, (H - ih * s) / 2, iw * s, ih * s);
+    return c;
+  },
+};
+
+/* ═════════════════ Diagnóstico de imágenes de Storage ═════════════════
+   Ninguna imagen se pinta con src vacío. Si una falla al cargar, se reintenta una vez
+   con un link firmado nuevo; si vuelve a fallar se cambia por un recuadro limpio y se
+   explica la causa (falta la política SELECT, el archivo no existe, enlace vencido…). */
+const Media = {
+  said: new Map(),
+  classify(message = '', status, context = 'read') {
+    const m = String(message || '');
+    if (/bucket not found/i.test(m)) return 'bucket';
+    if (/mime|content type|not supported/i.test(m)) return 'mime';
+    if (/too large|exceeded the maximum|payload/i.test(m) || status === 413) return 'size';
+    if (/jwt|expired|signature|invalid token/i.test(m)) return 'expired';
+    if (/row-level security|not authorized|unauthorized|permission|forbidden|access to it/i.test(m) || status === 403 || status === 401)
+      return context === 'upload' ? 'insert' : 'select';
+    if (/not.?found|does not exist/i.test(m) || status === 404) return 'missing';
+    if (/failed to fetch|network|load failed/i.test(m)) return 'network';
+    return 'other';
+  },
+  text(kind, detail = '', n = 1) {
+    const una = n > 1 ? `${n} imágenes` : 'una imagen';
+    return {
+      select: `Supabase no deja leer ${una} de «closet-media»: falta la política SELECT en storage.objects (o el archivo no existe). Ejecuta el SQL de políticas en el SQL Editor.`,
+      insert: 'Supabase no deja subir a «closet-media»: falta la política INSERT en storage.objects. Ejecuta el SQL de políticas.',
+      bucket: 'No existe el bucket «closet-media». Ejecuta el SQL de políticas en el SQL Editor de Supabase.',
+      missing: 'Esa imagen ya no está en «closet-media» (se borró o cambió de ruta).',
+      expired: 'El enlace de la imagen venció. Recarga la página.',
+      decode: 'El archivo existe en Storage, pero no es una imagen válida.',
+      mime: 'El bucket «closet-media» no acepta ese tipo de archivo: revisa sus Allowed MIME types (image/png, image/jpeg).',
+      size: 'La imagen supera el tamaño máximo del bucket «closet-media».',
+      network: 'No hay conexión con Supabase Storage. Revisa tu internet.',
+      other: `Supabase Storage respondió: ${detail || 'error desconocido'}.`,
+    }[kind];
+  },
+  warn(kind, detail, n = 1) {
+    const now = Date.now();
+    if (now - (this.said.get(kind) || 0) < 15000) return;
+    this.said.set(kind, now);
+    console.error(`[Storage] ${kind}:`, detail);
+    toast(this.text(kind, detail, n), 7000);
+  },
+  /** Pide el archivo para saber por qué el navegador no pudo mostrarlo. */
+  async diagnose(url) {
+    if (!url || url.startsWith('blob:') || url.startsWith('data:')) return 'decode';
+    try {
+      const r = await fetch(url, { cache: 'no-store' });
+      if (r.ok) return 'decode';
+      let body = {};
+      try { body = await r.json(); } catch {}
+      const code = Number(body.statusCode) || r.status;
+      return this.classify(`${body.error || ''} ${body.message || ''}`, code);
+    } catch { return 'network'; }
+  },
+  placeholder(img, on) {
+    const box = img.parentElement;
+    if (!box) return;
+    let ph = box.querySelector(':scope > .ph-fail');
+    if (on && !ph) {
+      ph = document.createElement('span');
+      ph.className = 'ph ph-fail';
+      ph.setAttribute('role', 'img');
+      ph.setAttribute('aria-label', 'Imagen no disponible');
+      img.after(ph);
+    }
+    if (ph) ph.hidden = !on;
+  },
+  /** Enlaza onerror/onload a una imagen de Storage. */
+  watch(img, path) {
+    img.dataset.path = path;
+    delete img.dataset.retried;
+    img.onload = () => { img.hidden = false; this.placeholder(img, false); };
+    img.onerror = () => this.fail(img, path);
+  },
+  unwatch(img) {
+    img.onload = img.onerror = null;
+    delete img.dataset.path;
+    delete img.dataset.retried;
+    this.placeholder(img, false);
+  },
+  bind(root) {
+    for (const img of root.querySelectorAll('img[data-path]')) this.watch(img, img.dataset.path);
+  },
+  async fail(img, path) {
+    const bad = img.getAttribute('src');
+    if (!img.dataset.retried) {
+      img.dataset.retried = '1';
+      App.cloud.forget(path);
+      await App.cloud.sign([path], { silent: true }).catch(() => {});
+      const fresh = App.cloud.url(path);
+      if (fresh && fresh !== bad) { img.src = fresh; return; }
+    }
+    img.hidden = true;
+    img.removeAttribute('src');
+    this.placeholder(img, true);
+    const kind = await this.diagnose(bad);
+    this.warn(kind, `${path} → ${bad ? bad.split('?')[0] : 'sin enlace'}`);
+  },
+};
+
+/* SHA-256 en hex (crypto.subtle; si la página no es https, cálculo en JS). */
+async function sha256(text) {
+  const bytes = new TextEncoder().encode(text);
+  if (globalThis.crypto?.subtle?.digest) {
+    const buf = await crypto.subtle.digest('SHA-256', bytes);
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return sha256js(bytes);
+}
+function sha256js(msg) {
+  const K = [], H = [];
+  const frac = (x) => ((x - Math.floor(x)) * 4294967296) >>> 0;
+  for (let n = 2, found = 0; found < 64; n++) {
+    let prime = true;
+    for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }
+    if (!prime) continue;
+    if (found < 8) H[found] = frac(Math.sqrt(n));
+    K[found++] = frac(Math.cbrt(n));
+  }
+  const len = msg.length, padded = new Uint8Array(((len + 9 + 63) >> 6) << 6);
+  padded.set(msg);
+  padded[len] = 0x80;
+  const dv = new DataView(padded.buffer);
+  dv.setUint32(padded.length - 8, Math.floor((len * 8) / 4294967296));
+  dv.setUint32(padded.length - 4, (len * 8) >>> 0);
+  const W = new Uint32Array(64);
+  const rot = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let i = 0; i < padded.length; i += 64) {
+    for (let t = 0; t < 16; t++) W[t] = dv.getUint32(i + t * 4);
+    for (let t = 16; t < 64; t++) {
+      const s0 = rot(W[t - 15], 7) ^ rot(W[t - 15], 18) ^ (W[t - 15] >>> 3);
+      const s1 = rot(W[t - 2], 17) ^ rot(W[t - 2], 19) ^ (W[t - 2] >>> 10);
+      W[t] = (W[t - 16] + s0 + W[t - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let t = 0; t < 64; t++) {
+      const t1 = (h + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + ((e & f) ^ (~e & g)) + K[t] + W[t]) >>> 0;
+      const t2 = ((rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    [a, b, c, d, e, f, g, h].forEach((v, k) => { H[k] = (H[k] + v) >>> 0; });
+  }
+  return H.map((x) => x.toString(16).padStart(8, '0')).join('');
+}
+
+/* ═══════════════════════ Nube: Supabase (plan gratis) ═══════════════════════ */
+class SupaCloud {
+  urls = new Map();    // ruta → { url, exp }  links firmados
+  local = new Map();   // ruta → blob: URL de lo subido en esta sesión (se ve al instante)
+  blobs = new Map();   // ruta → Blob ya convertido en canvas
+  get uid() { return this.user.id; }
+  async init() {
+    let mod;
+    try { mod = await import(CDN.supabase); } catch { throw new Error('No pude cargar Supabase. Revisa tu conexión y recarga.'); }
+    this.sb = mod.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' },
+    });
+    const { data, error } = await this.sb.auth.getSession();
+    if (error) throw new Error(error.message);
+    this.user = data.session?.user ?? null;
+    return this.user;
+  }
+  onAuth(cb) {
+    // Nada de await aquí adentro: supabase-js puede bloquearse si se le llama dentro del callback.
+    this.sb.auth.onAuthStateChange((ev, s) => { this.user = s?.user ?? null; setTimeout(() => cb(ev, this.user), 0); });
+  }
+  async signIn(email) {
+    const { error } = await this.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    if (error) throw new Error(error.message);
+  }
+  async signOut() { await this.sb.auth.signOut(); }
+  ok(res, what) {
+    if (res.error) throw new Error(`${what}: ${res.error.message}`);
+    return res.data;
+  }
+  async loadAll() {
+    const uid = this.uid;
+    let profile = this.ok(await this.sb.from('profiles').select('*').eq('id', uid).maybeSingle(), 'Perfil');
+    if (!profile) profile = this.ok(await this.sb.from('profiles').upsert({ id: uid }).select().single(), 'Perfil');
+    const [g, o] = await Promise.all([
+      this.sb.from('garments').select('*').order('created_at', { ascending: false }),
+      this.sb.from('generated_outfits').select('*').order('updated_at', { ascending: false }).limit(1000),
+    ]);
+    return { profile, garments: this.ok(g, 'Clóset'), outfits: this.ok(o, 'Looks') };
+  }
+  url(path) {
+    if (!path) return null;
+    const l = this.local.get(path);
+    if (l) return l;
+    const c = this.urls.get(path);
+    return c && c.exp > Date.now() + 120000 ? c.url : null;
+  }
+  remember(path, url, ttl = 3600) { this.urls.set(path, { url, exp: Date.now() + ttl * 1000 }); }
+  rememberLocal(path, blob) {
+    if (this.local.has(path)) URL.revokeObjectURL(this.local.get(path));
+    this.local.set(path, URL.createObjectURL(blob));
+    this.blobs.set(path, blob);
+  }
+  forget(path) {
+    this.urls.delete(path);
+    if (this.local.has(path)) { URL.revokeObjectURL(this.local.get(path)); this.local.delete(path); this.blobs.delete(path); }
+  }
+  /** Firma rutas. No calla errores: los registra en consola y los explica en pantalla.
+      Devuelve la lista de rutas que Supabase no quiso firmar. */
+  async sign(paths, { silent = false } = {}) {
+    const need = [...new Set(paths.filter((p) => p && !this.url(p)))];
+    const failed = [];
+    for (let i = 0; i < need.length; i += 100) {
+      const chunk = need.slice(i, i + 100);
+      const { data, error } = await this.sb.storage.from(BUCKET).createSignedUrls(chunk, 3600);
+      if (error) {
+        const kind = Media.classify(error.message, error.statusCode ?? error.status);
+        console.error('[Storage] createSignedUrls rechazado', { bucket: BUCKET, paths: chunk, error });
+        if (!silent) Media.warn(kind, error.message, chunk.length);
+        failed.push(...chunk.map((path) => ({ path, error: error.message })));
+        continue;
+      }
+      for (const r of data || []) {
+        if (r.signedUrl && !r.error) this.remember(r.path, r.signedUrl);
+        else failed.push({ path: r.path, error: r.error || 'sin enlace' });
+      }
+    }
+    if (failed.length) {
+      console.error('[Storage] Supabase no firmó estas rutas de closet-media:', failed);
+      if (!silent) Media.warn(Media.classify(failed[0].error), failed[0].error, failed.length);
+    }
+    return failed;
+  }
+  async upload(path, blob, type = blob.type) {
+    const { error } = await this.sb.storage.from(BUCKET).upload(path, blob, { contentType: type, upsert: false, cacheControl: '31536000' });
+    if (error) {
+      console.error('[Storage] subida rechazada', { path, error });
+      throw new Error(Media.text(Media.classify(error.message, error.statusCode ?? error.status, 'upload'), error.message));
+    }
+    this.rememberLocal(path, blob);   // visible al instante, sin esperar la firma
+  }
+  async blobOf(path) {
+    if (this.blobs.has(path)) return this.blobs.get(path);
+    const failed = await this.sign([path], { silent: true });
+    const u = this.url(path);
+    if (!u) throw new Error(Media.text(Media.classify(failed[0]?.error), failed[0]?.error));
+    const r = await fetch(u);
+    if (!r.ok) throw new Error(Media.text(await Media.diagnose(u)));
+    const blob = await r.blob();
+    this.blobs.set(path, blob);
+    return blob;
+  }
+  async saveAvatar(blob) {
+    const path = `${this.uid}/avatar/${Date.now()}.jpg`;
+    await this.upload(path, blob, 'image/jpeg');
+    return this.ok(await this.sb.from('profiles').upsert({ id: this.uid, avatar_url: path, avatar_updated_at: new Date().toISOString() }).select().single(), 'Perfil');
+  }
+  async addGarment({ ui, ai, meta }) {
+    const uiType = ui.type, id = uuid();
+    if (!['image/png', 'image/jpeg'].includes(uiType) || ai.type !== 'image/jpeg') throw new Error('La imagen no quedó en PNG/JPEG.');
+    const path = `${this.uid}/garments/${id}.${uiType === 'image/png' ? 'png' : 'jpg'}`;
+    await this.upload(path, ui, uiType);
+    await this.upload(aiPath(path), ai, 'image/jpeg');
+    const res = await this.sb.from('garments').insert({ id, user_id: this.uid, ...meta, url_imagen: path }).select().single();
+    if (res.error) {
+      await this.sb.storage.from(BUCKET).remove([path, aiPath(path)]);
+      throw new Error('No pude guardar la prenda: ' + res.error.message);
+    }
+    return res.data;
+  }
+  async updateGarment(id, fields) {
+    return this.ok(await this.sb.from('garments').update(fields).eq('id', id).select().single(), 'Prenda');
+  }
+  async deleteGarment(g, extra) {
+    this.ok(await this.sb.from('garments').delete().eq('id', g.id), 'Prenda');
+    const paths = [g.url_imagen, aiPath(g.url_imagen), ...extra];
+    await this.sb.storage.from(BUCKET).remove(paths);
+    paths.forEach((p) => this.forget(p));
+  }
+  async setFavorite(id, value) {
+    return this.ok(await this.sb.from('generated_outfits').update({ is_favorite: value }).eq('id', id).select().single(), 'Look');
+  }
+  async findOutfit(combo) {
+    return this.ok(await this.sb.from('generated_outfits').select('*').eq('combo_hash', combo).maybeSingle(), 'Caché');
+  }
+  async findRenders(hashes) {
+    return this.ok(await this.sb.from('generated_outfits').select('render_hash,url_resultado,modelo,seed,created_at').in('render_hash', hashes).order('created_at', { ascending: false }), 'Caché');
+  }
+  /** keep=true: si la combinación ya existe no la toca (para pasos intermedios). */
+  async saveOutfit(row, { keep = false } = {}) {
+    const q = this.sb.from('generated_outfits').upsert(row, { onConflict: 'user_id,combo_hash', ignoreDuplicates: keep }).select();
+    const data = this.ok(await q, 'Look');
+    return data?.[0] || null;
+  }
+}
+
+/* ═════════════ Modo demo: todo en memoria ═════════════ */
+const DEMO_SHAPES = {
+  top: 'M205 70 Q300 118 395 70 L520 132 L578 292 L488 324 L458 246 L462 650 Q300 678 138 650 L142 246 L112 324 L22 292 L80 132 Z',
+  bottom: 'M168 52 L432 52 L456 694 L338 694 L304 250 L296 250 L262 694 L144 694 Z',
+  skirt: 'M196 70 L404 70 L496 612 Q300 650 104 612 Z',
+  dress: 'M238 36 L262 36 L280 150 Q300 166 320 150 L338 36 L362 36 L378 206 Q398 262 372 300 L522 682 Q300 716 78 682 L228 300 Q202 262 222 206 Z',
+  outerwear: 'M198 62 L300 168 L402 62 L522 116 L586 520 L506 540 L470 300 L472 684 L322 684 L300 206 L278 684 L128 684 L130 300 L94 540 L14 520 L78 116 Z',
+  shoes: 'M70 470 L82 332 Q160 322 232 360 L332 420 Q452 440 522 470 Q562 492 546 542 L70 546 Z',
+};
+function demoGarment(shape, fill) {
+  const c = Img.canvas(600, 720), x = c.getContext('2d');
+  const p = new Path2D(DEMO_SHAPES[shape]);
+  x.fillStyle = fill; x.fill(p);
+  const g = x.createLinearGradient(0, 0, 600, 0);
+  g.addColorStop(0, 'rgba(0,0,0,.22)'); g.addColorStop(0.4, 'rgba(255,255,255,.10)'); g.addColorStop(0.6, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.24)');
+  x.fillStyle = g; x.fill(p);
+  x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.28)'; x.stroke(p);
+  x.strokeStyle = 'rgba(255,255,255,.35)'; x.setLineDash([9, 8]); x.lineWidth = 2;
+  if (shape === 'bottom') { x.beginPath(); x.moveTo(170, 92); x.lineTo(430, 92); x.stroke(); }
+  if (shape === 'shoes') { x.setLineDash([]); x.fillStyle = '#f7f5f2'; x.fillRect(70, 520, 476, 26); }
+  if (shape === 'outerwear') { x.setLineDash([]); x.strokeStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.moveTo(200, 66); x.lineTo(262, 300); x.moveTo(400, 66); x.lineTo(338, 300); x.stroke(); }
+  return Img.trim(c, 0.04).canvas;
+}
+
+class DemoCloud {
+  user = { id: 'demo', email: 'modo demo' };
+  files = new Map();
+  urls = new Map();
+  db = { profile: { id: 'demo', avatar_url: null }, garments: [], outfits: [] };
+  get uid() { return 'demo'; }
+  async init() {
+    const seed = [
+      ['tops', 'Blusa blanca', 'top', '#f2efe9', 'templado'], ['tops', 'Camiseta rosada', 'top', '#e8a7b6', 'calido'],
+      ['bottoms', 'Jean azul', 'bottom', '#43628f', 'todo'], ['bottoms', 'Falda negra', 'skirt', '#232023', 'templado'],
+      ['dresses', 'Vestido vino', 'dress', '#6e1f2f', 'calido'], ['outerwear', 'Blazer camel', 'outerwear', '#b4884f', 'frio'],
+      ['shoes', 'Tenis blancos', 'shoes', '#f4f3ef', 'todo'], ['shoes', 'Botines negros', 'shoes', '#26221f', 'lluvia'],
+    ];
+    for (const [categoria, nombre, shape, hex, clima] of seed.reverse()) {
+      const c = demoGarment(shape, hex);
+      await this.addGarment({ ui: await Img.png(c), ai: await Img.jpeg(c), meta: { categoria, nombre, color: Img.dominant(c).name, color_hex: hex, clima, recortada: true } });
+    }
+    return this.user;
+  }
+  onAuth() {}
+  async signIn() {}
+  async signOut() { toast('En el modo demo no hay sesión: pega tus claves para usar la nube.'); }
+  rememberLocal(path, blob) {
+    this.files.set(path, blob);
+    if (this.urls.has(path)) URL.revokeObjectURL(this.urls.get(path));
+    this.urls.set(path, URL.createObjectURL(blob));
+  }
+  forget() {}
+  drop(path) {
+    this.files.delete(path);
+    if (this.urls.has(path)) { URL.revokeObjectURL(this.urls.get(path)); this.urls.delete(path); }
+  }
+  url(path) { return this.urls.get(path) || null; }
+  remember() {}
+  async sign() { return []; }
+  async upload(path, blob) { this.rememberLocal(path, blob); }
+  async blobOf(path) {
+    const b = this.files.get(path);
+    if (!b) throw new Error(Media.text('missing'));
+    return b;
+  }
+  async loadAll() {
+    return { profile: { ...this.db.profile }, garments: this.db.garments.map((g) => ({ ...g })), outfits: this.db.outfits.map((o) => ({ ...o })) };
+  }
+  async saveAvatar(blob) {
+    const path = `demo/avatar/${Date.now()}.jpg`;
+    await this.upload(path, blob);
+    this.db.profile = { ...this.db.profile, avatar_url: path };
+    return { ...this.db.profile };
+  }
+  async addGarment({ ui, ai, meta }) {
+    const id = uuid(), path = `demo/garments/${id}.${ui.type === 'image/png' ? 'png' : 'jpg'}`, now = new Date().toISOString();
+    await this.upload(path, ui);
+    await this.upload(aiPath(path), ai);
+    const row = { id, user_id: 'demo', ...meta, url_imagen: path, created_at: now, updated_at: now };
+    this.db.garments.unshift(row);
+    return { ...row };
+  }
+  async updateGarment(id, fields) {
+    const g = this.db.garments.find((x) => x.id === id);
+    Object.assign(g, fields, { updated_at: new Date().toISOString() });
+    return { ...g };
+  }
+  async deleteGarment(g, extra) {
+    this.db.garments = this.db.garments.filter((x) => x.id !== g.id);
+    this.db.outfits = this.db.outfits.filter((o) => !SLOTS.some((s) => o[s + '_id'] === g.id));
+    for (const p of [g.url_imagen, aiPath(g.url_imagen), ...extra]) this.drop(p);
+  }
+  async setFavorite(id, value) {
+    const o = this.db.outfits.find((x) => x.id === id);
+    Object.assign(o, { is_favorite: value, updated_at: new Date().toISOString() });
+    return { ...o };
+  }
+  async findOutfit(combo) {
+    const o = this.db.outfits.find((x) => x.combo_hash === combo);
+    return o ? { ...o } : null;
+  }
+  async findRenders(hashes) {
+    return this.db.outfits.filter((o) => hashes.includes(o.render_hash)).map((o) => ({ ...o }));
+  }
+  async saveOutfit(row, { keep = false } = {}) {
+    const now = new Date().toISOString();
+    const old = this.db.outfits.find((o) => o.combo_hash === row.combo_hash);
+    if (old) {
+      if (keep) return null;
+      Object.assign(old, row, { id: old.id, created_at: old.created_at, is_favorite: old.is_favorite, updated_at: now });
+      return { ...old };
+    }
+    const fresh = { id: uuid(), is_favorite: false, created_at: now, updated_at: now, ...row };
+    this.db.outfits.unshift(fresh);
+    return { ...fresh };
+  }
+}
+
+/* ═══════════════════════════ Estado ═══════════════════════════ */
+const App = {
+  cloud: null, user: null, profile: null,
+  garments: [], byId: new Map(), outfits: [], index: new Map(), indexNoShoes: new Map(),
+  sel: {}, hidden: {}, clima: 'todo', auto: true, engine: 'auto',
+  current: null, wantKey: '', pinned: null,
+};
+const prefKey = (k) => `nuestro-armario.v3.${k}.${App.user?.id}`;
+function savePrefs() {
+  try {
+    localStorage.setItem(prefKey('sel'), JSON.stringify(App.sel));
+    localStorage.setItem(prefKey('hidden'), JSON.stringify(App.hidden));
+    localStorage.setItem(prefKey('auto'), App.auto ? '1' : '0');
+    localStorage.setItem(prefKey('clima'), App.clima);
+    localStorage.setItem(prefKey('engine'), App.engine);
+  } catch {}
+}
+function loadPrefs() {
+  const get = (k, d) => { try { const v = localStorage.getItem(prefKey(k)); return v == null ? d : JSON.parse(v); } catch { return d; } };
+  const raw = (k, d) => { try { return localStorage.getItem(prefKey(k)) || d; } catch { return d; } };
+  App.sel = get('sel', {}) || {};
+  App.hidden = get('hidden', {}) || {};
+  App.auto = get('auto', 1) !== 0;
+  App.clima = raw('clima', 'todo');
+  App.engine = raw('engine', DEMO || !TRYON_SPACES.length ? 'local' : 'auto');
+}
+const HF_TOKEN_KEY = 'nuestro-armario.v3.hf-token';
+const hfToken = () => { try { return (localStorage.getItem(HF_TOKEN_KEY) || '').trim(); } catch { return ''; } };
+const aiOn = () => App.engine === 'auto' && TRYON_SPACES.length > 0;
+function setGarments(list) {
+  App.garments = list;
+  App.byId = new Map(list.map((g) => [g.id, g]));
+  for (const s of SLOTS) if (App.sel[s] && !App.byId.has(App.sel[s])) App.sel[s] = null;
+}
+const rowKey = (r, noShoes) => [r.avatar_url, r.top_id || '', r.bottom_id || '', r.dress_id || '', r.outerwear_id || '', noShoes ? '*' : r.shoes_id || ''].join('|');
+const selKey = (e, noShoes) => [App.profile?.avatar_url || '', e.top || '', e.bottom || '', e.dress || '', e.outerwear || '', noShoes ? '*' : e.shoes || ''].join('|');
+function reindex() {
+  App.index.clear();
+  App.indexNoShoes.clear();
+  const rows = [...App.outfits].sort((a, b) => ((a.updated_at || '') < (b.updated_at || '') ? -1 : 1));
+  for (const r of rows) {
+    App.index.set(rowKey(r), r);
+    if (r.modelo !== 'local') App.indexNoShoes.set(rowKey(r, true), r);
+  }
+  const n = App.outfits.filter((o) => o.is_favorite).length;
+  $('#looksCount').hidden = !n;
+  $('#looksCount').textContent = n;
+}
+function setOutfits(rows) { App.outfits = rows; reindex(); }
+function upsertOutfit(row) {
+  if (!row) return;
+  const i = App.outfits.findIndex((o) => o.id === row.id);
+  if (i >= 0) App.outfits[i] = row; else App.outfits.unshift(row);
+  reindex();
+}
+function effective() {
+  const e = {};
+  for (const c of CATS) {
+    const id = App.sel[c.slot];
+    e[c.slot] = !App.hidden[c.key] && id && App.byId.has(id) ? id : null;
+  }
+  if (e.dress) { e.top = null; e.bottom = null; }
+  return e;
+}
+const drawable = (e) => SLOTS.some((s) => e[s]);
+async function urlOf(path) {
+  let u = App.cloud.url(path);
+  if (!u) { await App.cloud.sign([path]); u = App.cloud.url(path); }
+  if (!u) throw new Error(Media.text('select'));
+  return u;
+}
+
+/* ═════════════ Probador 100 % gratis: Hugging Face + vista local ═════════════
+   1) Busca la combinación en generated_outfits (caché) → al instante.
+   2) Reutiliza pasos ya hechos (misma foto con el mismo jean, etc.).
+   3) Llama a un Space gratuito de Hugging Face (GPU gratis con cuota diaria) paso a paso:
+      vestido | abajo → arriba, y luego abrigo. Si falla o se acaba la cuota, prueba el siguiente.
+   4) Si ninguno responde, arma una vista rápida en el navegador con <canvas>.
+   Todo se convierte a JPEG en un canvas y se guarda en closet-media/<uid>/generated/. */
+const SPACE_SPECS = {
+  'franciszzj/Leffa': {
+    endpoint: '/leffa_predict_vt',
+    kinds: ['upper', 'lower', 'overall', 'outer'],
+    args: ({ human, garment, kind, seed }) => [
+      human, garment, false, 30, 2.5, seed,
+      kind === 'upper' || kind === 'outer' ? 'viton_hd' : 'dress_code',
+      kind === 'lower' ? 'lower_body' : kind === 'overall' ? 'dresses' : 'upper_body',
+      false,
+    ],
+  },
+  'yisol/IDM-VTON': {
+    endpoint: '/tryon',
+    kinds: ['upper', 'outer'],
+    args: ({ human, garment, seed, desc }) => [{ background: human, layers: [], composite: null }, garment, desc, true, false, 30, seed],
+  },
+};
+const LOCAL_BOX = { top: [0.25, 0.18, 0.5, 0.32], bottom: [0.29, 0.46, 0.42, 0.44], dress: [0.25, 0.18, 0.5, 0.64], outerwear: [0.2, 0.16, 0.6, 0.4], shoes: [0.33, 0.9, 0.34, 0.08] };
+const Tryon = {
+  clients: new Map(),
+  lib() {
+    this._lib ??= import(CDN.gradio).catch(() => { this._lib = null; throw new Error('No pude cargar el cliente de Hugging Face.'); });
+    return this._lib;
+  },
+  plan(sel) {
+    const steps = [];
+    if (sel.dress) steps.push({ kind: 'overall', slot: 'dress', g: sel.dress });
+    else {
+      if (sel.bottom) steps.push({ kind: 'lower', slot: 'bottom', g: sel.bottom });
+      if (sel.top) steps.push({ kind: 'upper', slot: 'top', g: sel.top });
+    }
+    if (sel.outerwear) steps.push({ kind: 'outer', slot: 'outerwear', g: sel.outerwear });
+    return steps;
+  },
+  combo: (avatar, sel) => sha256(['c1', avatar, ...SLOTS.map((s) => `${s}=${sel[s]?.id ?? ''}`)].join('|')),
+  row(avatar, sel, combo, render, path, modelo, seed) {
+    const row = { user_id: App.cloud.uid, combo_hash: combo, render_hash: render, avatar_url: avatar, url_resultado: path, modelo, seed };
+    for (const s of SLOTS) row[s + '_id'] = sel[s]?.id ?? null;
+    return row;
+  },
+  reason(err) {
+    const m = String(err?.message || err || '');
+    if (/quota|exceeded|zerogpu|gpu task|limit/i.test(m)) return 'Se acabó por hoy la cuota gratis de GPU de Hugging Face.';
+    if (/pause|sleep|runtime|space_error|not found|404|fetch|network|cors|connect|cerró|timeout|tard/i.test(m)) return 'La IA gratuita de Hugging Face no está disponible ahora.';
+    return `La IA gratuita falló (${m.slice(0, 140)}).`;
+  },
+  async client(space, status) {
+    if (!this.clients.has(space)) {
+      const { Client } = await this.lib();
+      const token = hfToken();
+      status('Conectando con la IA gratis de Hugging Face…');
+      this.clients.set(space, Client.connect(space, {
+        ...(token.startsWith('hf_') ? { token } : {}),
+        status_callback: (s) => { if (['sleeping', 'starting', 'building'].includes(s?.status)) status('El Space gratuito está despertando (puede tardar un minuto)…'); },
+      }));
+    }
+    try { return await this.clients.get(space); } catch (e) { this.clients.delete(space); throw e; }
+  },
+  async submit(client, endpoint, args, status) {
+    const job = client.submit(endpoint, args);
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; job.cancel?.(); }, 240000);
+    const text = (m) => (Array.isArray(m) ? m.map((x) => x?.message || String(x)).join('; ') : m || '');
+    try {
+      for await (const m of job) {
+        if (m.type === 'status') {
+          if (m.stage === 'error') throw new Error(text(m.message) || 'El Space devolvió un error.');
+          if (m.stage === 'pending' && Number.isFinite(m.position)) status(`En la fila de Hugging Face: puesto ${m.position + 1}`);
+          else if (m.stage === 'generating') status('La IA está vistiendo el look…');
+        } else if (m.type === 'data') return m.data;
+      }
+      throw new Error(timedOut ? 'La IA tardó demasiado (timeout).' : 'El Space cerró la conexión sin resultado.');
+    } finally { clearTimeout(timer); }
+  },
+  /** Un paso de IA: prueba los Spaces en orden y devuelve la imagen como Blob. */
+  async aiStep(human, garment, st, seed, status) {
+    const { handle_file } = await this.lib();
+    let last = null;
+    for (const space of TRYON_SPACES) {
+      const spec = SPACE_SPECS[space];
+      if (!spec || !spec.kinds.includes(st.kind)) continue;
+      try {
+        const client = await this.client(space, status);
+        const desc = [st.g.nombre, st.g.color].filter(Boolean).join(', ') || 'garment';
+        const data = await this.submit(client, spec.endpoint, spec.args({ human: handle_file(human), garment: handle_file(garment), kind: st.kind, seed, desc }), status);
+        const out = Array.isArray(data) ? data[0] : data;
+        const url = typeof out === 'string' ? out : out?.url;
+        if (!url) throw new Error('El Space no devolvió imagen.');
+        const r = await fetch(url);
+        if (!r.ok) throw new Error(`No pude descargar el resultado (${r.status}).`);
+        return { blob: await r.blob(), space };
+      } catch (err) {
+        console.warn('[Probador IA]', space, err);
+        last = err;
+        this.clients.delete(space);
+      }
+    }
+    throw last || new Error('Ningún Space gratuito configurado sirve para esta prenda.');
+  },
+  async garmentBlob(g) {
+    try { return await App.cloud.blobOf(aiPath(g.url_imagen)); } catch {
+      return Img.jpeg(Img.fit(await Img.decode(await App.cloud.blobOf(g.url_imagen)), 1024));
+    }
+  },
+  /** Vista rápida local: pega las prendas recortadas sobre su foto (sin IA). */
+  async local(sel) {
+    const W = 768, H = 1024, c = Img.canvas(W, H), x = c.getContext('2d');
+    const av = await Img.decode(await App.cloud.blobOf(App.profile.avatar_url));
+    x.drawImage(av, 0, 0, W, H);
+    av.close?.();
+    for (const s of ['dress', 'bottom', 'top', 'outerwear', 'shoes'].filter((k) => sel[k])) {
+      const img = await Img.decode(await App.cloud.blobOf(sel[s].url_imagen));
+      const [iw, ih] = Img.size(img);
+      const [bx, by, bw, bh] = LOCAL_BOX[s];
+      const k = Math.min((bw * W) / iw, (bh * H) / ih);
+      x.save();
+      x.shadowColor = 'rgba(0,0,0,.28)'; x.shadowBlur = 18; x.shadowOffsetY = 8;
+      x.drawImage(img, bx * W + (bw * W - iw * k) / 2, by * H + (bh * H - ih * k) / 2, iw * k, ih * k);
+      x.restore();
+      img.close?.();
+    }
+    x.fillStyle = 'rgba(255,255,255,.88)';
+    x.beginPath(); x.roundRect(18, H - 52, 196, 34, 17); x.fill();
+    x.fillStyle = '#211a1e'; x.font = '500 17px system-ui, sans-serif'; x.fillText('Vista rápida, sin IA', 32, H - 29);
+    return Img.jpeg(c, 0.9);
+  },
+  async run(e, { force = false, status = () => {} } = {}) {
+    const cloud = App.cloud, uid = cloud.uid, avatar = App.profile.avatar_url;
+    const sel = {};
+    for (const s of SLOTS) if (e[s]) sel[s] = App.byId.get(e[s]);
+    const combo = await this.combo(avatar, sel);
+    if (!force) {
+      const hit = await cloud.findOutfit(combo);
+      if (hit) return { outfit: hit, more: [], cached: true };
+    }
+    const more = [];
+    const steps = this.plan(sel);
+    let aviso = '';
+    if (aiOn() && steps.length) {
+      if (sel.shoes) aviso = 'La IA gratuita no dibuja zapatos: quedan guardados con el look.';
+      const renders = [];
+      for (let i = 0; i < steps.length; i++) {
+        const part = steps.slice(0, i + 1);
+        renders.push({
+          hash: await sha256(['r1', 'hf', avatar, ...part.map((st) => `${st.kind}:${st.g.id}`)].join('|')),
+          sel: Object.fromEntries(part.map((st) => [st.slot, st.g])),
+        });
+      }
+      const last = renders.length - 1;
+      let start = 0, base = null;
+      if (!force) {
+        const by = new Map();
+        for (const r of await cloud.findRenders(renders.map((x) => x.hash))) if (r.modelo !== 'local' && !by.has(r.render_hash)) by.set(r.render_hash, r);
+        for (let i = last; i >= 0; i--) if (by.has(renders[i].hash)) { start = i + 1; base = by.get(renders[i].hash); break; }
+        if (start > last) {
+          const outfit = await cloud.saveOutfit(this.row(avatar, sel, combo, renders[last].hash, base.url_resultado, base.modelo, base.seed));
+          return { outfit, more, cached: true, aviso };
+        }
+      }
+      try {
+        const seed = 1 + Math.floor(Math.random() * 2147483646);
+        let human = await cloud.blobOf(start === 0 ? avatar : base.url_resultado);
+        for (let i = start; i <= last; i++) {
+          const st = steps[i];
+          status(last - start ? `Vistiendo con IA gratis: paso ${i - start + 1} de ${last - start + 1}` : 'Vistiendo con IA gratis…');
+          const out = await this.aiStep(human, await this.garmentBlob(st.g), st, seed, status);
+          const jpg = await Img.jpeg(Img.fit(await Img.decode(out.blob), 1024), 0.92);
+          const path = `${uid}/generated/${renders[i].hash}-${seed}.jpg`;
+          await cloud.upload(path, jpg, 'image/jpeg');
+          if (i < last || sel.shoes) {
+            const sub = renders[i].sel;
+            const r = await cloud.saveOutfit(this.row(avatar, sub, await this.combo(avatar, sub), renders[i].hash, path, out.space, seed), { keep: true });
+            if (r) more.push(r);
+          }
+          if (i === last) {
+            const outfit = await cloud.saveOutfit(this.row(avatar, sel, combo, renders[i].hash, path, out.space, seed));
+            return { outfit, more, cached: false, reused: start > 0, aviso };
+          }
+          human = jpg;
+        }
+      } catch (err) {
+        console.warn('[Probador IA] se usa la vista local:', err);
+        aviso = `${this.reason(err)} Te muestro una vista rápida hecha en el navegador; toca ↻ Regenerate más tarde para intentarlo con IA.`;
+      }
+    }
+    status('Armando la vista rápida…');
+    const seed = 1 + Math.floor(Math.random() * 2147483646);
+    const blob = await this.local(sel);
+    const render = await sha256(['local', combo, seed].join('|'));
+    const path = `${uid}/generated/local-${render.slice(0, 32)}.jpg`;
+    await cloud.upload(path, blob, 'image/jpeg');
+    const outfit = await cloud.saveOutfit(this.row(avatar, sel, combo, render, path, 'local', seed));
+    return { outfit, more, cached: false, aviso };
+  },
+};
+
+/* ═══════════════════════════ Estudio ═══════════════════════════ */
+const SUBS = ['Ajustando la caída de la tela', 'Cuidando cada pliegue', 'Midiendo hombros y cintura', 'Acomodando las capas', 'Casi lista'];
+const Studio = {
+  token: 0,
+  layers: () => [$('#layerA'), $('#layerB')],
+  async showUrl(url, path) {
+    const my = ++this.token;
+    const [a, b] = this.layers();
+    const on = a.classList.contains('on') ? a : b.classList.contains('on') ? b : null;
+    if (on && on.dataset.src === url) return true;
+    const next = on === a ? b : a;
+    next.dataset.src = url;
+    next.src = url;
+    try { await next.decode(); } catch {
+      if (my !== this.token) return false;
+      if (path) {
+        App.cloud.forget(path);
+        await App.cloud.sign([path], { silent: true }).catch(() => {});
+        const fresh = App.cloud.url(path);
+        if (fresh && fresh !== url && my === this.token) return this.showUrl(fresh);
+        const kind = await Media.diagnose(url);
+        Media.warn(kind, `${path} → ${url.split('?')[0]}`);
+        if (my === this.token) this.note(Media.text(kind), true);
+      } else if (my === this.token) this.note('No pude mostrar la imagen. Revisa tu conexión.', true);
+      return false;
+    }
+    if (my !== this.token) return false;
+    next.classList.add('on');
+    on?.classList.remove('on');
+    return true;
+  },
+  clear() { this.token++; for (const l of this.layers()) { l.classList.remove('on'); l.removeAttribute('src'); delete l.dataset.src; } },
+  async showRow(row, { cached = false, aviso, provisional = false } = {}) {
+    App.current = { row: provisional ? null : row, key: App.wantKey };
+    this.syncButtons();
+    let u;
+    try { u = await urlOf(row.url_resultado); } catch (e) { this.note(e.message, true); return; }
+    if (!(await this.showUrl(u, row.url_resultado))) return;
+    const local = row.modelo === 'local';
+    this.badge(cached ? 'Al instante' : local ? 'Vista rápida' : 'Look nuevo');
+    this.note(aviso || (provisional ? 'La IA gratuita no dibuja zapatos: quedan guardados con el look.'
+      : local && aiOn() ? 'Vista rápida sin IA. Toca ↻ Regenerate para intentarlo con la IA gratis.' : ''));
+  },
+  async showAvatar() {
+    try { await this.showUrl(await urlOf(App.profile.avatar_url), App.profile.avatar_url); } catch (e) { this.note(e.message, true); }
+  },
+  empty(on) {
+    $('#emptyStage').hidden = !on;
+    if (on) this.clear();
+  },
+  prompt(on) {
+    $('#dressBtn').hidden = !on;
+    $('#stage').classList.toggle('dim', on);
+  },
+  badge(text) {
+    const b = $('#badge');
+    b.textContent = text;
+    b.classList.add('show');
+    clearTimeout(this.bt);
+    this.bt = setTimeout(() => b.classList.remove('show'), 1800);
+  },
+  note(msg, err = false, action) {
+    const n = $('#note');
+    n.classList.toggle('err', !!err);
+    n.textContent = msg || '';
+    if (action) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = action.label;
+      b.onclick = action.run;
+      n.append(b);
+    }
+  },
+  status(text) {
+    this.statusAt = Date.now();
+    $('#loaderSub').textContent = text;
+  },
+  loading(on) {
+    const l = $('#loader');
+    if (on === !l.hidden) return;
+    l.hidden = !on;
+    clearInterval(this.li);
+    if (!on) return;
+    const t0 = Date.now();
+    let i = 0;
+    this.statusAt = 0;
+    $('#loaderSub').textContent = SUBS[0];
+    $('#loaderTime').textContent = '';
+    $('#stage').style.setProperty('--seam-end', $('#stage').clientWidth + 'px');
+    this.li = setInterval(() => {
+      const s = Math.round((Date.now() - t0) / 1000);
+      $('#loaderTime').textContent = s >= 3 ? `${s} s` : '';
+      if (s && s % 5 === 0 && Date.now() - this.statusAt > 8000) $('#loaderSub').textContent = SUBS[Math.min(++i, SUBS.length - 1)];
+    }, 1000);
+  },
+  syncButtons() {
+    const e = effective();
+    const busy = Gen.busyFor(App.wantKey);
+    $('#btnRegen').disabled = !App.profile?.avatar_url || !drawable(e) || busy;
+    const row = App.current?.row;
+    const s = $('#btnSave');
+    s.disabled = !row || busy;
+    s.classList.toggle('saved', !!row?.is_favorite);
+    s.textContent = row?.is_favorite ? '✓ Saved look' : '♡ Guardar';
+    s.setAttribute('aria-pressed', row?.is_favorite ? 'true' : 'false');
+  },
+  syncMe() {
+    const p = App.profile?.avatar_url;
+    const u = p ? App.cloud.url(p) : null;
+    for (const img of [$('#meThumb'), $('#meBig')]) {
+      if (!u) { Media.unwatch(img); img.hidden = true; img.removeAttribute('src'); continue; }
+      if (img.getAttribute('src') !== u) { Media.watch(img, p); img.src = u; }
+      img.hidden = false;
+    }
+    $('#meUpload').textContent = p ? 'Cambiar foto' : 'Subir foto';
+    for (const b of document.querySelectorAll('#engineSeg [data-engine]')) b.setAttribute('aria-pressed', String(b.dataset.engine === App.engine));
+    $('#hfToken').value = hfToken();
+    const how = aiOn() ? 'IA gratis de Hugging Face, con vista rápida si no responde' : 'vista rápida en el navegador, sin IA';
+    $('#meInfo').textContent = `${App.user?.email || ''}. Probador: ${how}.`;
+  },
+  fit() {
+    const w = $('#stageWrap'), s = $('#stage');
+    const W = w.clientWidth, H = w.clientHeight - 6;
+    if (W <= 0 || H <= 0) return;
+    const sw = Math.min(W, H * 0.75);
+    s.style.width = sw + 'px';
+    s.style.height = sw / 0.75 + 'px';
+    s.style.setProperty('--seam-end', sw + 'px');
+  },
+};
+new ResizeObserver(() => Studio.fit()).observe($('#stageWrap'));
+
+/* ═════════════ Generación: una a la vez, gana la última ═════════════ */
+const Gen = {
+  running: null, queued: null,
+  busyFor(key) { return (this.running && !this.running.quiet && this.running.key === key) || (this.queued && !this.queued.quiet && this.queued.key === key) || Look.pendingKey === key; },
+  request(e, force, { quiet = false } = {}) {
+    this.queued = { e, force, quiet, key: selKey(e) };
+    this.pump();
+  },
+  sync() {
+    Studio.loading(!!App.profile?.avatar_url && this.busyFor(App.wantKey));
+    Studio.syncButtons();
+  },
+  async pump() {
+    if (this.running || !this.queued) return this.sync();
+    const job = this.queued;
+    this.queued = null;
+    if (job.key !== App.wantKey) return this.pump();
+    if (!job.force && !job.quiet && App.index.has(job.key)) { Look.update(); return this.pump(); }
+    this.running = job;
+    this.sync();
+    const status = (t) => { if (!job.quiet && job.key === App.wantKey) Studio.status(t); };
+    try {
+      const res = await Tryon.run(job.e, { force: job.force, status });
+      for (const r of res.more || []) upsertOutfit(r);
+      upsertOutfit(res.outfit);
+      if (job.key === App.wantKey) {
+        App.pinned = null;
+        await Studio.showRow(res.outfit, { cached: res.cached, aviso: res.aviso });
+      }
+    } catch (err) {
+      console.error('[Probador]', err);
+      if (job.key === App.wantKey && !job.quiet) {
+        $('#stage').classList.add('dim');
+        Studio.note(err.message, true, { label: 'Reintentar', run: () => Look.update({ force: job.force }) });
+      }
+    } finally {
+      this.running = null;
+      this.sync();
+      this.pump();
+    }
+  },
+};
+
+const Look = {
+  timer: 0, pendingKey: null,
+  update({ force = false } = {}) {
+    clearTimeout(this.timer);
+    this.pendingKey = null;
+    const e = effective();
+    const key = selKey(e);
+    App.wantKey = key;
+    Studio.prompt(false);
+    Studio.note('');
+    if (!App.profile?.avatar_url) { App.current = null; Studio.empty(true); Gen.sync(); return; }
+    Studio.empty(false);
+    if (!drawable(e)) {
+      App.current = { row: null, key };
+      Studio.showAvatar();
+      Studio.note('Elige prendas abajo para vestirla.');
+      Gen.sync();
+      return;
+    }
+    if (!force) {
+      const hit = App.pinned?.key === key ? App.pinned.row : App.index.get(key);
+      if (hit) { Studio.showRow(hit, { cached: true }); Gen.sync(); return; }
+      if (e.shoes && aiOn()) {
+        const alt = App.indexNoShoes.get(selKey(e, true));
+        if (alt) { Studio.showRow(alt, { cached: true, provisional: true }); Gen.request(e, false, { quiet: true }); Gen.sync(); return; }
+      }
+      if (!App.auto) { App.current = { row: null, key }; Studio.prompt(true); Gen.sync(); return; }
+    }
+    App.current = { row: null, key };
+    this.pendingKey = key;
+    Gen.sync();
+    this.timer = setTimeout(() => { this.pendingKey = null; Gen.request(e, force); }, force ? 0 : 900);
+  },
+};
+
+/* ═══════════════════════ Carruseles del clóset ═══════════════════════ */
+const Rails = {
+  render() {
+    const root = $('#rails');
+    root.innerHTML = '';
+    for (const c of CATS) {
+      const all = App.garments.filter((g) => g.categoria === c.key);
+      const shown = all.filter((g) => App.clima === 'todo' || g.clima === App.clima || g.clima === 'todo' || App.sel[c.slot] === g.id);
+      const hidden = !!App.hidden[c.key];
+      const sec = document.createElement('section');
+      sec.className = 'rail' + (hidden ? ' is-hidden' : '');
+      sec.dataset.cat = c.key;
+      const countText = hidden ? 'oculto en el look' : all.length === 1 ? '1 prenda' : `${all.length} prendas`;
+      sec.innerHTML = `
+        <div class="rail-head">
+          <h3 id="rail-${c.key}">${c.label}</h3><span class="count">${countText}</span>
+          <span class="tools">
+            <button class="add-btn" type="button" data-add="${c.key}" aria-label="Añadir a ${c.label}">+</button>
+            <button class="hide-btn" type="button" data-hide="${c.key}" aria-pressed="${hidden}">${hidden ? 'show' : 'hide'}</button>
+          </span>
+        </div>
+        <div class="track" role="group" aria-labelledby="rail-${c.key}">
+          ${shown.map((g) => this.card(g, App.sel[c.slot] === g.id)).join('')}
+          <button class="card add" type="button" data-add="${c.key}"><span>+</span>Añadir</button>
+        </div>`;
+      root.append(sec);
+    }
+    Media.bind(root);
+  },
+  card(g, on) {
+    const u = App.cloud.url(g.url_imagen);
+    return `<button class="card" type="button" data-id="${g.id}" aria-pressed="${on}" aria-label="${esc(g.nombre)}">
+      ${u ? `<img src="${esc(u)}" data-path="${esc(g.url_imagen)}" alt="" loading="lazy" draggable="false">` : '<span class="ph ph-fail" role="img" aria-label="Imagen no disponible"></span>'}
+      <span class="nm">${esc(g.nombre)}</span>
+      <span class="edit" data-edit="${g.id}" aria-hidden="true">⋯</span>
+    </button>`;
+  },
+  sync() {
+    for (const el of document.querySelectorAll('.card[data-id]')) {
+      const g = App.byId.get(el.dataset.id);
+      el.setAttribute('aria-pressed', String(!!g && App.sel[catOf(g.categoria).slot] === g.id));
+    }
+  },
+  toggle(g) {
+    const c = catOf(g.categoria);
+    if (App.sel[c.slot] === g.id) App.sel[c.slot] = null;
+    else {
+      App.sel[c.slot] = g.id;
+      if (c.slot === 'dress') { App.sel.top = null; App.sel.bottom = null; }
+      if (c.slot === 'top' || c.slot === 'bottom') App.sel.dress = null;
+    }
+    App.pinned = null;
+    savePrefs();
+    this.sync();
+    Look.update();
+  },
+  flash(id) {
+    const el = document.querySelector(`.card[data-id="${id}"]`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    el.classList.add('fresh');
+    setTimeout(() => el.classList.remove('fresh'), 1700);
+  },
+};
+function renderClimate() {
+  $('#climate').innerHTML = CLIMAS.map(([k, l]) => `<button class="chip" type="button" data-clima="${k}" aria-pressed="${App.clima === k}">${l}</button>`).join('');
+}
+$('#climate').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-clima]');
+  if (!b) return;
+  App.clima = b.dataset.clima;
+  savePrefs();
+  renderClimate();
+  Rails.render();
+});
+
+let press = null, swallowClick = false;
+$('#rails').addEventListener('pointerdown', (e) => {
+  const card = e.target.closest('.card[data-id]');
+  if (!card || e.button > 0) return;
+  press = { id: card.dataset.id, x: e.clientX, y: e.clientY, t: setTimeout(() => { swallowClick = true; press = null; AddSheet.edit(App.byId.get(card.dataset.id)); }, 550) };
+});
+const cancelPress = () => { if (press) { clearTimeout(press.t); press = null; } };
+$('#rails').addEventListener('pointermove', (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancelPress(); });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#rails').addEventListener(ev, cancelPress);
+$('#rails').addEventListener('contextmenu', (e) => {
+  const card = e.target.closest('.card[data-id]');
+  if (!card) return;
+  e.preventDefault();
+  cancelPress();
+  AddSheet.edit(App.byId.get(card.dataset.id));
+});
+$('#rails').addEventListener('keydown', (e) => {
+  const card = e.target.closest('.card[data-id]');
+  if (card && (e.key === 'e' || e.key === 'ContextMenu')) { e.preventDefault(); AddSheet.edit(App.byId.get(card.dataset.id)); }
+});
+$('#rails').addEventListener('click', (e) => {
+  if (swallowClick) { swallowClick = false; return; }
+  const edit = e.target.closest('[data-edit]');
+  if (edit) { e.stopPropagation(); AddSheet.edit(App.byId.get(edit.dataset.edit)); return; }
+  const add = e.target.closest('[data-add]');
+  if (add) { AddSheet.open(add.dataset.add); return; }
+  const hide = e.target.closest('[data-hide]');
+  if (hide) {
+    const k = hide.dataset.hide;
+    App.hidden[k] = !App.hidden[k];
+    App.pinned = null;
+    savePrefs();
+    Rails.render();
+    Look.update();
+    return;
+  }
+  const card = e.target.closest('.card[data-id]');
+  if (card) Rails.toggle(App.byId.get(card.dataset.id));
+});
+
+/* ═══════════════════ Añadir / editar prendas ═══════════════════ */
+const AddSheet = {
+  editing: null, cat: 'tops', clima: 'todo', mode: 'cut', cut: null, orig: null, origAlpha: false, busy: false, colorTouched: false, confirmDel: false,
+  chips() {
+    $('#fCat').innerHTML = CATS.map((c) => `<button type="button" data-cat="${c.key}" aria-pressed="${this.cat === c.key}">${c.one}</button>`).join('');
+    $('#fClima').innerHTML = CLIMAS.map(([k, l]) => `<button type="button" data-clima="${k}" aria-pressed="${this.clima === k}">${l}</button>`).join('');
+  },
+  reset() {
+    this.cut = this.orig = null; this.origAlpha = false; this.mode = 'cut'; this.busy = false; this.colorTouched = false; this.confirmDel = false;
+    Media.unwatch($('#addImg'));
+    $('#addImg').hidden = true; $('#addImg').removeAttribute('src');
+    $('#addMsg').hidden = true;
+    $('#addPreview').classList.remove('checker');
+    $('#addWork').hidden = true; $('#addMode').hidden = true;
+    $('#fName').value = ''; $('#fColor').value = ''; $('#fSwatch').style.background = 'transparent';
+    $('#addDelete').hidden = true; $('#addDelete').textContent = 'Eliminar prenda';
+    $('#addSave').disabled = false;
+  },
+  open(cat) {
+    this.reset();
+    this.editing = null;
+    this.cat = cat || 'tops';
+    this.clima = 'todo';
+    $('#addTitle').textContent = 'Nueva prenda';
+    $('#addPick').hidden = false;
+    $('#addSave').textContent = 'Guardar en el clóset';
+    this.chips();
+    Sheet.open('sheetAdd');
+    $('#fileGarment').value = '';
+    $('#fileGarment').click();
+  },
+  async edit(g) {
+    if (!g) return;
+    this.reset();
+    this.editing = g;
+    this.cat = g.categoria;
+    this.clima = g.clima || 'todo';
+    $('#addTitle').textContent = 'Editar prenda';
+    $('#addPick').hidden = true;
+    $('#addPreview').classList.remove('checker');
+    $('#fName').value = g.nombre;
+    $('#fColor').value = g.color || '';
+    $('#fSwatch').style.background = g.color_hex || 'transparent';
+    $('#addDelete').hidden = false;
+    $('#addSave').textContent = 'Guardar cambios';
+    this.chips();
+    Sheet.open('sheetAdd');
+    await App.cloud.sign([g.url_imagen]).catch(() => {});
+    if (this.editing !== g) return;
+    const u = App.cloud.url(g.url_imagen);
+    const img = $('#addImg');
+    img.hidden = !u;
+    $('#addMsg').hidden = !!u;
+    $('#addPreview').classList.toggle('checker', !!u && g.recortada !== false);
+    if (u) { Media.watch(img, g.url_imagen); img.src = u; }
+  },
+  work(text, pct) {
+    $('#addWork').hidden = text == null;
+    if (text != null) { $('#addWorkText').textContent = text; $('#addBar').style.width = (pct ?? 0) + '%'; }
+  },
+  show() {
+    const cut = this.mode === 'cut' && !!this.cut;
+    const c = cut ? this.cut : this.orig;
+    if (!c) return;
+    const transparent = cut || this.origAlpha;
+    Media.unwatch($('#addImg'));
+    $('#addImg').src = c.toDataURL(transparent ? 'image/png' : 'image/jpeg', 0.85);
+    $('#addImg').hidden = false;
+    $('#addMsg').hidden = true;
+    $('#addPreview').classList.toggle('checker', transparent);
+    $('#addMode').hidden = !this.cut;
+    for (const b of $('#addMode').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.mode === this.mode));
+    if (!this.colorTouched) {
+      const d = cut ? Img.dominant(this.cut) : Img.dominant(this.orig, !this.origAlpha);
+      $('#fColor').value = d.name;
+      $('#fSwatch').style.background = d.hex;
+      this.hex = d.hex;
+    }
+  },
+  async onFile(file) {
+    if (!file) { if (!this.orig) Sheet.close('sheetAdd'); return; }
+    this.busy = true;
+    $('#addSave').disabled = true;
+    try {
+      const { canvas, alpha } = await Img.normalize(file, { max: 1024, min: 120 });
+      this.orig = canvas;
+      this.origAlpha = alpha > 0.03;
+      this.cut = null;
+      this.mode = 'orig';
+      $('#addPick').hidden = true;
+      if (!$('#fName').value) $('#fName').value = this.cat === 'shoes' ? 'Zapatos nuevos' : `${catOf(this.cat).one} nuevo`;
+      if (this.origAlpha) {
+        // PNG/WebP que ya viene sin fondo: se usa tal cual, sin pasar por el recortador.
+        const t = Img.trim(this.orig);
+        if (t.ratio > 0.03) {
+          this.cut = Img.fit(t.canvas, 900);
+          this.mode = 'cut';
+          this.show();
+          toast('La imagen ya venía sin fondo: se usa tal cual.');
+          return;
+        }
+      }
+      this.show();
+      this.work('Preparando el recorte…', 2);
+      try {
+        const { removeBackground } = await import(CDN.bg);
+        const out = await removeBackground(await Img.jpeg(this.orig, 0.92), {
+          model: BG_MODEL,
+          output: { format: 'image/png' },
+          progress: (key, cur, total) => {
+            const pct = total ? Math.round((cur / total) * 100) : 0;
+            this.work(key.startsWith('fetch') ? `Descargando el recortador (solo la primera vez): ${pct}%` : `Quitando el fondo… ${pct}%`, pct);
+          },
+        });
+        const t = Img.trim(Img.fit(await Img.decode(out), 1024));
+        if (t.ratio < 0.03) throw new Error('vacío');
+        this.cut = Img.fit(t.canvas, 900);
+        this.mode = 'cut';
+        this.work(null);
+      } catch (err) {
+        console.warn('[recorte]', err);
+        this.work(null);
+        toast('No pude quitar el fondo: se guardará la foto original.');
+      }
+      this.show();
+    } catch (err) {
+      toast(err.message);
+      if (!this.orig) { $('#addPick').hidden = false; this.work(null); }
+    } finally {
+      this.busy = false;
+      $('#addSave').disabled = false;
+    }
+  },
+  async save() {
+    if (this.busy) return;
+    const nombre = $('#fName').value.trim();
+    if (!nombre) { $('#fName').focus(); toast('Ponle un nombre a la prenda.'); return; }
+    const color = $('#fColor').value.trim() || null;
+    const meta = { categoria: this.cat, nombre, color, color_hex: this.colorTouched ? null : this.hex || null, clima: this.clima };
+    this.busy = true;
+    $('#addSave').disabled = true;
+    try {
+      if (this.editing) {
+        const fields = { categoria: meta.categoria, nombre, color, clima: meta.clima };
+        const row = await App.cloud.updateGarment(this.editing.id, fields);
+        setGarments(App.garments.map((g) => (g.id === row.id ? row : g)));
+        Sheet.close('sheetAdd');
+        Rails.render();
+        Look.update();
+        toast('Prenda actualizada.');
+        return;
+      }
+      if (!this.orig) { toast('Elige primero la foto de la prenda.'); return; }
+      this.work('Guardando en la nube…', 60);
+      const cut = this.mode === 'cut' && !!this.cut;
+      const src = cut ? this.cut : Img.fit(this.orig, 900);
+      // Para la app: PNG si hay transparencia, JPEG si no. Para la IA: siempre JPEG sobre blanco.
+      const ui = cut || this.origAlpha ? await Img.png(src) : await Img.jpeg(src, 0.9);
+      const ai = await Img.jpeg(src, 0.92);
+      const row = await App.cloud.addGarment({ ui, ai, meta: { ...meta, recortada: cut } });
+      await App.cloud.sign([row.url_imagen]).catch(() => {});
+      setGarments([row, ...App.garments]);
+      Sheet.close('sheetAdd');
+      if (App.clima !== 'todo' && row.clima !== App.clima && row.clima !== 'todo') { App.clima = 'todo'; renderClimate(); savePrefs(); }
+      if (App.hidden[row.categoria]) { App.hidden[row.categoria] = false; savePrefs(); }
+      Rails.render();
+      Rails.flash(row.id);
+      toast(`«${nombre}» ya está en ${catOf(row.categoria).label}.`);
+    } catch (err) {
+      toast(err.message, 4200);
+    } finally {
+      this.work(null);
+      this.busy = false;
+      $('#addSave').disabled = false;
+    }
+  },
+  async remove() {
+    const g = this.editing;
+    if (!g || this.busy) return;
+    if (!this.confirmDel) { this.confirmDel = true; $('#addDelete').textContent = 'Toca otra vez para eliminar'; return; }
+    this.busy = true;
+    try {
+      const uses = (o) => SLOTS.some((s) => o[s + '_id'] === g.id);
+      const gone = App.outfits.filter(uses);
+      const keep = App.outfits.filter((o) => !uses(o));
+      const stillUsed = new Set(keep.map((o) => o.url_resultado));
+      const orphans = [...new Set(gone.map((o) => o.url_resultado))].filter((p) => !stillUsed.has(p));
+      await App.cloud.deleteGarment(g, orphans);
+      setGarments(App.garments.filter((x) => x.id !== g.id));
+      setOutfits(keep);
+      if (App.pinned && uses(App.pinned.row)) App.pinned = null;
+      savePrefs();
+      Sheet.close('sheetAdd');
+      Rails.render();
+      Look.update();
+      toast(`Eliminaste «${g.nombre}».`);
+    } catch (err) { toast(err.message, 4200); } finally { this.busy = false; }
+  },
+};
+$('#addPick').onclick = () => { $('#fileGarment').value = ''; $('#fileGarment').click(); };
+$('#fileGarment').addEventListener('change', (e) => AddSheet.onFile(e.target.files[0]));
+$('#addMode').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mode]');
+  if (!b || !AddSheet.cut) return;
+  AddSheet.mode = b.dataset.mode;
+  AddSheet.show();
+});
+$('#fCat').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cat]');
+  if (!b) return;
+  AddSheet.cat = b.dataset.cat;
+  AddSheet.chips();
+});
+$('#fClima').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-clima]');
+  if (!b) return;
+  AddSheet.clima = b.dataset.clima;
+  AddSheet.chips();
+});
+$('#fColor').addEventListener('input', () => { AddSheet.colorTouched = true; $('#fSwatch').style.background = 'transparent'; });
+$('#addForm').addEventListener('submit', (e) => { e.preventDefault(); AddSheet.save(); });
+$('#addDelete').onclick = () => AddSheet.remove();
+
+/* ═══════════════════════ Looks guardados ═══════════════════════ */
+const Looks = {
+  tab: 'fav',
+  open() { Sheet.open('sheetLooks'); this.render(); },
+  rows() {
+    const by = (k) => (a, b) => ((a[k] || '') < (b[k] || '') ? 1 : -1);
+    if (this.tab === 'fav') return App.outfits.filter((o) => o.is_favorite).sort(by('updated_at'));
+    const seen = new Set();
+    return [...App.outfits].sort(by('created_at')).filter((o) => !seen.has(o.url_resultado) && seen.add(o.url_resultado)).slice(0, 40);
+  },
+  caption(o) {
+    return SLOTS.map((s) => App.byId.get(o[s + '_id'])?.nombre).filter(Boolean).join(', ') || 'Look';
+  },
+  async render() {
+    for (const b of document.querySelectorAll('#sheetLooks [data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === this.tab));
+    const rows = this.rows();
+    const grid = $('#looksGrid'), empty = $('#looksEmpty');
+    empty.hidden = !!rows.length;
+    empty.textContent = this.tab === 'fav' ? 'Aún no hay looks guardados. Toca ♡ Guardar debajo de un look que te guste.' : 'Aquí aparecerán los looks que genere la IA.';
+    grid.innerHTML = '';
+    if (!rows.length) return;
+    await App.cloud.sign(rows.map((r) => r.url_resultado)).catch(() => {});
+    grid.innerHTML = rows.map((o) => {
+      const u = App.cloud.url(o.url_resultado);
+      const pic = u ? `<img src="${esc(u)}" data-path="${esc(o.url_resultado)}" alt="" loading="lazy">` : '<span class="ph ph-fail" role="img" aria-label="Imagen no disponible"></span>';
+      return `
+      <figure class="tile">
+        <button class="tile-img" type="button" data-open="${o.id}" aria-label="Ponerse este look: ${esc(this.caption(o))}">${pic}</button>
+        <button class="tile-fav" type="button" data-fav="${o.id}" aria-pressed="${!!o.is_favorite}" aria-label="${o.is_favorite ? 'Quitar de guardados' : 'Guardar'}">${o.is_favorite ? '♥' : '♡'}</button>
+        <figcaption>${esc(this.caption(o))}</figcaption>
+      </figure>`;
+    }).join('');
+    Media.bind(grid);
+  },
+  apply(o) {
+    for (const c of CATS) {
+      const id = o[c.slot + '_id'];
+      App.sel[c.slot] = id && App.byId.has(id) ? id : null;
+      if (id) App.hidden[c.key] = false;
+    }
+    const key = selKey(effective());
+    App.pinned = o.avatar_url !== App.profile.avatar_url ? { key, row: o } : null;
+    savePrefs();
+    Rails.render();
+    Sheet.close('sheetLooks');
+    Look.update();
+    if (App.pinned) Studio.note('Este look se hizo con una foto anterior. Toca Regenerate para verlo con la actual.');
+  },
+};
+$('#sheetLooks').addEventListener('click', async (e) => {
+  const tab = e.target.closest('[data-tab]');
+  if (tab) { Looks.tab = tab.dataset.tab; Looks.render(); return; }
+  const fav = e.target.closest('[data-fav]');
+  if (fav) {
+    const o = App.outfits.find((x) => x.id === fav.dataset.fav);
+    try { upsertOutfit(await App.cloud.setFavorite(o.id, !o.is_favorite)); Looks.render(); Studio.syncButtons(); } catch (err) { toast(err.message); }
+    return;
+  }
+  const open = e.target.closest('[data-open]');
+  if (open) Looks.apply(App.outfits.find((x) => x.id === open.dataset.open));
+});
+
+/* ═══════════════════════ Acciones del estudio ═══════════════════════ */
+$('#btnRegen').onclick = () => Look.update({ force: true });
+$('#dressBtn').onclick = () => Look.update({ force: true });
+$('#btnSave').onclick = async () => {
+  const row = App.current?.row;
+  if (!row) return;
+  const next = !row.is_favorite;
+  $('#btnSave').disabled = true;
+  try {
+    const saved = await App.cloud.setFavorite(row.id, next);
+    upsertOutfit(saved);
+    if (App.current?.row?.id === saved.id) App.current.row = saved;
+    if (App.pinned?.row.id === saved.id) App.pinned.row = saved;
+    toast(next ? 'Look guardado.' : 'Look quitado de guardados.');
+  } catch (err) { toast(err.message); }
+  Studio.syncButtons();
+};
+$('#btnAuto').onclick = () => {
+  App.auto = !App.auto;
+  $('#btnAuto').setAttribute('aria-pressed', String(App.auto));
+  savePrefs();
+  toast(App.auto ? 'Auto: el look se genera al elegir prendas.' : 'Manual: toca «Vestir este look» para generarlo.');
+  Look.update();
+};
+$('#btnLooks').onclick = () => Looks.open();
+$('#engineSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-engine]');
+  if (!b) return;
+  if (b.dataset.engine === 'auto' && !TRYON_SPACES.length) { toast('TRYON_SPACES está vacío en la configuración del index.html.'); return; }
+  App.engine = b.dataset.engine;
+  savePrefs();
+  Studio.syncMe();
+  toast(aiOn() ? 'Probador: IA gratis de Hugging Face, con vista rápida si no responde.' : 'Probador: solo vista rápida en el navegador.');
+});
+$('#hfToken').addEventListener('change', (e) => {
+  const v = e.target.value.trim();
+  if (v && !v.startsWith('hf_')) { toast('Un token de Hugging Face empieza por hf_.'); return; }
+  try { v ? localStorage.setItem(HF_TOKEN_KEY, v) : localStorage.removeItem(HF_TOKEN_KEY); } catch {}
+  Tryon.clients.clear();
+  toast(v ? 'Token guardado en este navegador.' : 'Token borrado.');
+});
+$('#btnMe').onclick = () => { Studio.syncMe(); Sheet.open('sheetMe'); };
+const pickAvatar = () => { $('#fileAvatar').value = ''; $('#fileAvatar').click(); };
+$('#emptyUpload').onclick = pickAvatar;
+$('#meUpload').onclick = pickAvatar;
+$('#meOut').onclick = async () => { Sheet.close('sheetMe'); await App.cloud.signOut(); };
+$('#fileAvatar').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  $('#meUpload').disabled = $('#emptyUpload').disabled = true;
+  toast('Preparando su foto…', 8000);
+  try {
+    const src = await Img.fromFile(file, { min: 300 });
+    const c = Img.avatar(src);
+    src.close?.();
+    const blob = await Img.jpeg(c, 0.92);
+    App.profile = await App.cloud.saveAvatar(blob);
+    await App.cloud.sign([App.profile.avatar_url]);
+    App.pinned = null;
+    Studio.syncMe();
+    Sheet.close('sheetMe');
+    toast('Foto lista. Elige prendas para vestirla.');
+    Look.update();
+  } catch (err) {
+    toast(err.message, 4200);
+  } finally {
+    $('#meUpload').disabled = $('#emptyUpload').disabled = false;
+  }
+});
+
+/* ═══════════════════════════ Acceso ═══════════════════════════ */
+function showAuth(msg = '', ok = false) {
+  App.user = null;
+  $('#app').hidden = true;
+  $('#auth').hidden = false;
+  $('#authMsg').textContent = msg;
+  $('#authMsg').classList.toggle('ok', ok);
+}
+$('#authForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('#authEmail').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) { $('#authMsg').textContent = 'Escribe un correo válido.'; $('#authEmail').focus(); return; }
+  $('#authSend').disabled = true;
+  $('#authMsg').textContent = '';
+  try {
+    await App.cloud.signIn(email);
+    $('#authTo').textContent = email;
+    $('#authForm').hidden = true;
+    $('#authSent').hidden = false;
+  } catch (err) {
+    $('#authMsg').textContent = /seconds|segundos|rate/i.test(err.message) ? 'Espera un minuto antes de pedir otro enlace.' : /signups? not allowed/i.test(err.message) ? 'Ese correo no tiene acceso a este clóset.' : err.message;
+  } finally { $('#authSend').disabled = false; }
+});
+$('#authBack').onclick = () => { $('#authSent').hidden = true; $('#authForm').hidden = false; $('#authEmail').focus(); };
+
+async function start(user) {
+  App.user = user;
+  $('#auth').hidden = true;
+  $('#app').hidden = false;
+  $('#demoTag').hidden = !DEMO;
+  loadPrefs();
+  $('#btnAuto').setAttribute('aria-pressed', String(App.auto));
+  renderClimate();
+  Studio.fit();
+  let data;
+  try { data = await App.cloud.loadAll(); } catch (err) {
+    Studio.note(err.message, true, { label: 'Reintentar', run: () => start(user) });
+    return;
+  }
+  App.profile = data.profile;
+  setGarments(data.garments || []);
+  setOutfits(data.outfits || []);
+  const wanted = [App.profile.avatar_url, ...App.garments.map((g) => g.url_imagen)].filter(Boolean);
+  const failed = await App.cloud.sign(wanted).catch((err) => { console.error('[Storage]', err); return wanted.map((path) => ({ path, error: err.message })); });
+  Rails.render();
+  Studio.syncMe();
+  Look.update();
+  if (wanted.length && failed.length === wanted.length) Studio.note(Media.text(Media.classify(failed[0].error), failed[0].error, failed.length), true);
+}
+
+async function boot() {
+  App.cloud = DEMO ? new DemoCloud() : new SupaCloud();
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const linkError = hash.get('error_description');
+  let user = null;
+  try { user = await App.cloud.init(); } catch (err) {
+    showAuth(linkError ? 'Ese enlace ya venció o se usó. Pide uno nuevo.' : err.message);
+    $('#boot').classList.add('gone');
+    return;
+  }
+  if (linkError) history.replaceState(null, '', location.pathname + location.search);
+  App.cloud.onAuth((ev, u) => {
+    if (ev === 'SIGNED_OUT') showAuth('Saliste del clóset. Te esperamos.', true);
+    else if (ev === 'SIGNED_IN' && u && !App.user) start(u);
+  });
+  if (user) await start(user);
+  else showAuth(linkError ? 'Ese enlace ya venció o se usó. Pide uno nuevo.' : '');
+  $('#boot').classList.add('gone');
+}
+boot();
+</script>
+</body>
+</html>
