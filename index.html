@@ -297,6 +297,7 @@ img{display:block}
     <form id="addForm" class="form" novalidate>
       <label>Nombre<input id="fName" class="field" maxlength="80" autocomplete="off" required></label>
       <fieldset><legend>Categoría</legend><div class="chips" id="fCat"></div></fieldset>
+      <fieldset id="fCorteSet"><legend>Corte</legend><div class="chips" id="fCorte"></div></fieldset>
       <label>Color<span class="color-line"><span id="fSwatch" class="swatch"></span><input id="fColor" class="field" maxlength="40" autocomplete="off" placeholder="blanco"></span></label>
       <fieldset><legend>Clima</legend><div class="chips" id="fClima"></div></fieldset>
       <div class="form-actions">
@@ -360,6 +361,10 @@ const CDN = {
   supabase: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
   bg: 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm',
   gradio: 'https://cdn.jsdelivr.net/npm/@gradio/client@2/dist/index.min.js',
+  // Detector de pose de MediaPipe: ubica la cara en la foto base (en el navegador, una vez por foto).
+  pose: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs',
+  poseWasm: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm',
+  poseModel: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
 };
 const BG_MODEL = 'isnet_quint8';            // 'isnet_fp16' da bordes más finos, pero pesa el doble
 const BUCKET = 'closet-media';
@@ -372,6 +377,7 @@ const CATS = [
 ];
 const SLOTS = CATS.map((c) => c.slot);
 const CLIMAS = [['todo', 'Todo'], ['calido', 'Cálido'], ['templado', 'Templado'], ['frio', 'Frío'], ['lluvia', 'Lluvia']];
+const CORTES = [['ajustado', 'Ajustado'], ['regular', 'Regular'], ['ancho', 'Ancho / Oversize']];
 const COLORS = [['blanco', '#f4f3ef'], ['crema', '#eee3cc'], ['beige', '#d6c09c'], ['camel', '#b4884f'], ['café', '#6a4630'], ['negro', '#1c1a1b'], ['gris', '#8b8a8c'], ['gris claro', '#c8c7c9'], ['rojo', '#c0392b'], ['vinotinto', '#6e1f2f'], ['rosado', '#e8a7b6'], ['fucsia', '#d63384'], ['naranja', '#e67e22'], ['amarillo', '#f0c419'], ['verde', '#2e8b57'], ['verde oliva', '#6b7a3a'], ['menta', '#a8dcc5'], ['azul', '#2f5fb3'], ['azul marino', '#1f2c4c'], ['celeste', '#8ec5e8'], ['jean', '#4a6a96'], ['morado', '#6c3fa0'], ['lila', '#b9a2d8'], ['dorado', '#c9a227'], ['plateado', '#b8bcc2']];
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -502,6 +508,18 @@ const Img = {
     const x = c.getContext('2d');
     x.imageSmoothingQuality = 'high';
     x.drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  },
+  /** Centra la imagen en un lienzo W×H sobre blanco, sin estirarla ni recortarla. */
+  letterbox(src, W = 768, H = 1024, bg = '#ffffff') {
+    const [w, h] = Img.size(src);
+    const s = Math.min(W / w, H / h);
+    const c = Img.canvas(W, H);
+    const x = c.getContext('2d');
+    x.fillStyle = bg;
+    x.fillRect(0, 0, W, H);
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(src, (W - w * s) / 2, (H - h * s) / 2, w * s, h * s);
     return c;
   },
   blob(c, type = 'image/png', q = 0.92) {
@@ -725,6 +743,39 @@ function sha256js(msg) {
   return H.map((x) => x.toString(16).padStart(8, '0')).join('');
 }
 
+/* ═══════════════ Corte de la prenda: Ajustado / Regular / Ancho ═══════════════
+   La tabla garments no tiene columna para el corte, así que viaja dentro de `nombre` como
+   sufijo «[corte:ancho]», que la app quita al leer (no se ve en el clóset). «Regular» no lleva
+   marca: las prendas que ya existen quedan igual. Si Supabase rechazara el nombre con la marca
+   (por ejemplo, un CHECK de longitud), se guarda sin ella y el corte queda en localStorage. */
+const CORTE_RE = /\s*\[corte:(ajustado|regular|ancho)\]\s*$/i;
+const CORTE_KEY = 'nuestro-armario.v3.cortes';
+const Corte = {
+  backup() { try { return JSON.parse(localStorage.getItem(CORTE_KEY) || '{}') || {}; } catch { return {}; } },
+  keep(id, corte) {
+    const b = this.backup();
+    if (corte && corte !== 'regular') b[id] = corte;
+    else if (id in b) delete b[id];
+    else return;
+    try { localStorage.setItem(CORTE_KEY, JSON.stringify(b)); } catch {}
+  },
+  /** Fila de la tabla → prenda con `nombre` limpio y `corte`. */
+  read(row) {
+    if (!row) return row;
+    const nombre = String(row.nombre ?? '');
+    const m = nombre.match(CORTE_RE);
+    const c = String(m?.[1] || row.corte || this.backup()[row.id] || 'regular').toLowerCase();
+    return { ...row, nombre: m ? nombre.replace(CORTE_RE, '') : nombre, corte: CORTES.some(([k]) => k === c) ? c : 'regular' };
+  },
+  /** Nombre + corte → valor para la columna `nombre` (máximo 80 caracteres en total). */
+  write(nombre, corte) {
+    const clean = String(nombre ?? '').replace(CORTE_RE, '').trim();
+    if (!corte || corte === 'regular') return clean;
+    const tag = ` [corte:${corte}]`;
+    return clean.slice(0, 80 - tag.length).trimEnd() + tag;
+  },
+};
+
 /* ═══════════════════════ Nube: Supabase (plan gratis) ═══════════════════════ */
 class SupaCloud {
   urls = new Map();    // ruta → { url, exp }  links firmados
@@ -763,7 +814,7 @@ class SupaCloud {
       this.sb.from('garments').select('*').order('created_at', { ascending: false }),
       this.sb.from('generated_outfits').select('*').order('updated_at', { ascending: false }).limit(1000),
     ]);
-    return { profile, garments: this.ok(g, 'Clóset'), outfits: this.ok(o, 'Looks') };
+    return { profile, garments: this.ok(g, 'Clóset').map((r) => Corte.read(r)), outfits: this.ok(o, 'Looks') };
   }
   url(path) {
     if (!path) return null;
@@ -838,15 +889,32 @@ class SupaCloud {
     const path = `${this.uid}/garments/${id}.${uiType === 'image/png' ? 'png' : 'jpg'}`;
     await this.upload(path, ui, uiType);
     await this.upload(aiPath(path), ai, 'image/jpeg');
-    const res = await this.sb.from('garments').insert({ id, user_id: this.uid, ...meta, url_imagen: path }).select().single();
+    const { corte, ...fields } = meta;
+    const res = await this.writeGarment(id, { id, user_id: this.uid, ...fields, url_imagen: path }, corte,
+      (row) => this.sb.from('garments').insert(row).select().single());
     if (res.error) {
       await this.sb.storage.from(BUCKET).remove([path, aiPath(path)]);
       throw new Error('No pude guardar la prenda: ' + res.error.message);
     }
-    return res.data;
+    return Corte.read(res.data);
   }
   async updateGarment(id, fields) {
-    return this.ok(await this.sb.from('garments').update(fields).eq('id', id).select().single(), 'Prenda');
+    const { corte, ...rest } = fields;
+    const run = (row) => this.sb.from('garments').update(row).eq('id', id).select().single();
+    const res = 'nombre' in rest ? await this.writeGarment(id, rest, corte, run) : await run(rest);
+    return Corte.read(this.ok(res, 'Prenda'));
+  }
+  /** Guarda la prenda con el corte dentro de `nombre`. Si Supabase rechaza ese nombre (CHECK o
+      largo máximo), reintenta con el nombre limpio y deja el corte en localStorage como respaldo. */
+  async writeGarment(id, fields, corte, run) {
+    const nombre = Corte.write(fields.nombre, corte);
+    let res = await run({ ...fields, nombre });
+    if (res.error && nombre !== fields.nombre && /^(23514|22001)$/.test(String(res.error.code || ''))) {
+      console.warn('[Clóset] Supabase no aceptó el corte dentro del nombre; se guarda en este navegador.', res.error);
+      res = await run(fields);
+      if (!res.error) Corte.keep(id, corte);
+    } else if (!res.error) Corte.keep(id, null);
+    return res;
   }
   async deleteGarment(g, extra) {
     this.ok(await this.sb.from('garments').delete().eq('id', g.id), 'Prenda');
@@ -937,7 +1005,7 @@ class DemoCloud {
     return b;
   }
   async loadAll() {
-    return { profile: { ...this.db.profile }, garments: this.db.garments.map((g) => ({ ...g })), outfits: this.db.outfits.map((o) => ({ ...o })) };
+    return { profile: { ...this.db.profile }, garments: this.db.garments.map((g) => Corte.read({ ...g })), outfits: this.db.outfits.map((o) => ({ ...o })) };
   }
   async saveAvatar(blob) {
     const path = `demo/avatar/${Date.now()}.jpg`;
@@ -951,12 +1019,12 @@ class DemoCloud {
     await this.upload(aiPath(path), ai);
     const row = { id, user_id: 'demo', ...meta, url_imagen: path, created_at: now, updated_at: now };
     this.db.garments.unshift(row);
-    return { ...row };
+    return Corte.read({ ...row });
   }
   async updateGarment(id, fields) {
     const g = this.db.garments.find((x) => x.id === id);
     Object.assign(g, fields, { updated_at: new Date().toISOString() });
-    return { ...g };
+    return Corte.read({ ...g });
   }
   async deleteGarment(g, extra) {
     this.db.garments = this.db.garments.filter((x) => x.id !== g.id);
@@ -1061,6 +1129,140 @@ async function urlOf(path) {
   return u;
 }
 
+/* ═════════════ Cara original: se funde sobre cada resultado de la IA ═════════════
+   Leffa e IDM-VTON regeneran la imagen completa, y la cara (pequeña en una foto de cuerpo entero)
+   sale deformada, peor con cada prenda que se suma. Por eso, tras cada paso de IA y antes de
+   mostrarlo o guardarlo, se pega en un <canvas> oculto la cabeza de la foto base (avatar_url) con
+   bordes suaves y un degradado en el borde inferior, a la altura del mentón. Dónde está la cabeza
+   lo dice el detector de pose de MediaPipe: corre una vez por foto, en paralelo con la IA, y el
+   resultado queda en localStorage. */
+const Face = {
+  found: new Map(),   // avatar_url → Promise<{ ok, … }>
+  told: new Set(),    // fotos cuyo aviso ya se mostró en esta sesión
+  key: (path) => `nuestro-armario.v3.cara.${path}`,
+  /** Ubica la cabeza en la foto base. Nunca falla: si no puede, devuelve { ok: false, why }. */
+  locate(path) {
+    if (!path) return Promise.resolve({ ok: false, why: 'sin-cara' });
+    if (!this.found.has(path)) {
+      this.found.set(path, this.detect(path).then((r) => {
+        if (r.ok || r.why === 'sin-cara') { try { localStorage.setItem(this.key(path), JSON.stringify(r)); } catch {} }
+        else this.found.delete(path);   // no cargó el detector: se reintenta en el próximo look
+        return r;
+      }));
+    }
+    return this.found.get(path);
+  },
+  async detect(path) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.key(path)) || 'null');
+      if (saved?.v === 1) return saved;
+    } catch {}
+    let img = null, pose = null;
+    try {
+      img = await Img.decode(await App.cloud.blobOf(path));
+      const { FilesetResolver, PoseLandmarker } = await import(CDN.pose);
+      pose = await PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(CDN.poseWasm), {
+        baseOptions: { modelAssetPath: CDN.poseModel, delegate: 'CPU' },
+        runningMode: 'IMAGE',
+        numPoses: 1,
+      });
+      const [W, H] = Img.size(img);
+      const lm = pose.detect(img)?.landmarks?.[0];
+      return (lm && this.region(lm, W, H)) || { v: 1, ok: false, why: 'sin-cara' };
+    } catch (err) {
+      console.warn('[Cara] no pude usar el detector de pose:', err);
+      return { v: 1, ok: false, why: 'sin-detector' };
+    } finally {
+      try { pose?.close(); } catch {}
+      img?.close?.();
+    }
+  },
+  /** Puntos de MediaPipe (0 nariz, 2/5 ojos, 7/8 orejas, 9/10 boca, 11/12 hombros) → óvalo de la cabeza
+      en el marco de la cara: origen entre los ojos, eje Y hacia el mentón, d = distancia ojos→boca. */
+  region(lm, W, H) {
+    const P = (i) => (lm[i] ? { x: lm[i].x * W, y: lm[i].y * H, v: lm[i].visibility ?? 1 } : null);
+    const [nose, eL, eR, aL, aR, mL, mR, sL, sR] = [0, 2, 5, 7, 8, 9, 10, 11, 12].map(P);
+    if (![nose, eL, eR, mL, mR].every((p) => p && p.v >= 0.5)) return null;
+    const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const eye = mid(eL, eR), mouth = mid(mL, mR), d = dist(eye, mouth);
+    const angle = Math.atan2(eye.x - mouth.x, mouth.y - eye.y);   // inclinación de la cabeza
+    if (!(d >= 4 && d <= H / 5) || Math.abs(angle) > 0.6) return null;
+    const down = (p) => (p.y - eye.y) * Math.cos(angle) - (p.x - eye.x) * Math.sin(angle);
+    const ears = aL && aR && aL.v >= 0.3 && aR.v >= 0.3 ? dist(aL, aR) : 0;
+    const rx = Math.min(2.2 * d, Math.max(1.55 * d, 0.8 * ears, 1.6 * dist(eL, eR)));
+    const chin = 1.62 * d;   // el mentón queda ~0,62·d debajo de la boca
+    let y0 = chin - 0.22 * d, y1 = chin + 0.22 * d;
+    if (sL && sR && sL.v >= 0.5 && sR.v >= 0.5) {   // nunca bajar hasta el cuello de la ropa
+      y1 = Math.min(y1, down(mid(sL, sR)) - 0.5 * d);
+      y0 = Math.min(y0, y1 - 0.3 * d);
+    }
+    if (y1 < 0.8 * d) return null;
+    return { v: 1, ok: true, W, H, ox: eye.x, oy: eye.y, angle, rx, ry: 2.2 * d, cy: 0, y0, y1 };
+  },
+  /** Funde la cabeza original (avatar) sobre la imagen de la IA (gen). Ambas en 3:4. */
+  paste(gen, avatar, r) {
+    const W = gen.width, H = gen.height, k = W / r.W;
+    if (Math.abs(H / r.H - k) > 0.02 * k) return gen;   // otro encuadre: no se toca
+    const m = Img.canvas(W, H), x = m.getContext('2d');
+    x.setTransform(k, 0, 0, k, 0, 0);
+    x.translate(r.ox, r.oy);
+    x.rotate(r.angle);
+    // 1) Óvalo de la cabeza (rostro, pelo y orejas) con bordes suaves.
+    x.save();
+    x.translate(0, r.cy);
+    x.scale(1, r.ry / r.rx);
+    const oval = x.createRadialGradient(0, 0, r.rx * 0.78, 0, 0, r.rx);
+    oval.addColorStop(0, '#000');
+    oval.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = oval;
+    x.beginPath();
+    x.arc(0, 0, r.rx, 0, Math.PI * 2);
+    x.fill();
+    x.restore();
+    // 2) Degradado en el borde inferior: el rostro queda intacto y a la altura del mentón se funde con la IA.
+    const fade = x.createLinearGradient(0, r.y0, 0, r.y1);
+    for (const [t, a] of [[0, 1], [0.25, 0.85], [0.5, 0.5], [0.75, 0.15], [1, 0]]) fade.addColorStop(t, `rgba(0,0,0,${a})`);
+    x.globalCompositeOperation = 'destination-in';
+    x.fillStyle = fade;
+    x.fillRect(-2 * r.W, -2 * r.H, 4 * r.W, 4 * r.H);
+    // 3) La foto original, solo dentro de esa máscara, encima de la imagen de la IA.
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalCompositeOperation = 'source-in';
+    x.drawImage(avatar, 0, 0, W, H);
+    const out = Img.canvas(W, H), o = out.getContext('2d');
+    o.drawImage(gen, 0, 0);
+    o.drawImage(m, 0, 0);
+    return out;
+  },
+  /** Imagen de la IA → canvas con la cara original ya fundida (o tal cual, con un aviso, si no se pudo). */
+  async restore(blob, path, where, status = () => {}) {
+    const img = await Img.decode(blob);
+    let gen;
+    try { gen = Img.fit(img, 1024); } finally { img.close?.(); }
+    let r = await Promise.race([where, sleep(40).then(() => null)]);
+    if (!r) {
+      status('Ubicando su cara en la foto base…');
+      r = await Promise.race([where, sleep(30000).then(() => ({ ok: false, why: 'sin-detector' }))]);
+    }
+    if (!r.ok) {
+      const first = !this.told.has(path);
+      this.told.add(path);
+      return { canvas: gen, note: first ? this.why(r) : '' };
+    }
+    try {
+      const av = await Img.decode(await App.cloud.blobOf(path));
+      try { return { canvas: this.paste(gen, av, r), note: '' }; } finally { av.close?.(); }
+    } catch (err) {
+      console.warn('[Cara] no pude fundir la cara original:', err);
+      return { canvas: gen, note: '' };
+    }
+  },
+  why: (r) => (r.why === 'sin-cara'
+    ? 'No ubiqué su cara en la foto base (debe verse de frente), así que esta vez quedó como la dibujó la IA.'
+    : 'No pude cargar el detector de cara, así que esta vez quedó como la dibujó la IA. Revisa tu conexión.'),
+};
+
 /* ═════════════ Probador 100 % gratis: Hugging Face + vista local ═════════════
    1) Busca la combinación en generated_outfits (caché) → al instante.
    2) Reutiliza pasos ya hechos (misma foto con el mismo jean, etc.).
@@ -1068,20 +1270,69 @@ async function urlOf(path) {
       vestido | abajo → arriba, y luego abrigo. Si falla o se acaba la cuota, prueba el siguiente.
    4) Si ninguno responde, arma una vista rápida en el navegador con <canvas>.
    Todo se convierte a JPEG en un canvas y se guarda en closet-media/<uid>/generated/. */
+
+/* Leffa: «viton_hd» solo para tops; «dress_code» (entrenado con pantalones, faldas y vestidos)
+   para el resto, porque respeta mucho mejor pantalones anchos, cargo y siluetas holgadas. */
+const LEFFA_MODEL = { tops: 'viton_hd', bottoms: 'dress_code', dresses: 'dress_code', outerwear: 'dress_code' };
+
+/* garment_des para IDM-VTON: descripción en inglés con tipo de prenda, color y corte. */
+const norm = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+const COLOR_EN = {
+  blanco: 'white', crema: 'cream', beige: 'beige', camel: 'camel', cafe: 'brown', negro: 'black', gris: 'gray',
+  'gris claro': 'light gray', rojo: 'red', vinotinto: 'burgundy', rosado: 'pink', fucsia: 'fuchsia', naranja: 'orange',
+  amarillo: 'yellow', verde: 'green', 'verde oliva': 'olive green', menta: 'mint green', azul: 'blue',
+  'azul marino': 'navy blue', celeste: 'light blue', jean: 'denim blue', morado: 'purple', lila: 'lilac',
+  dorado: 'gold', plateado: 'silver', rosa: 'pink', vino: 'burgundy', marron: 'brown', violeta: 'violet',
+  mostaza: 'mustard yellow', caqui: 'khaki', kaki: 'khaki', 'azul claro': 'light blue', 'azul oscuro': 'dark blue',
+  'gris oscuro': 'dark gray', 'verde militar': 'army green', terracota: 'terracotta', coral: 'coral',
+  turquesa: 'turquoise', hueso: 'off-white', denim: 'denim blue',
+};
+const NOUN_EN = {
+  tops: [[/crop/, 'crop top'], [/hoodie|capota|canguro/, 'hoodie'], [/sudadera/, 'sweatshirt'], [/buzo|sueter|sweater|saco|jersey/, 'sweater'],
+    [/esqueleto|camisilla|tank|tirantes/, 'tank top'], [/camiseta|t-?shirt|remera|playera/, 't-shirt'], [/camisa/, 'button-up shirt'],
+    [/blusa/, 'blouse'], [/polo/, 'polo shirt'], [/body/, 'bodysuit'], [/corse|corset/, 'corset top']],
+  bottoms: [[/falda|pollera/, 'skirt'], [/short|bermuda/, 'shorts'], [/cargo/, 'cargo pants'], [/jogger|sudadera/, 'sweatpants'],
+    [/leggin|licra|lycra/, 'leggings'], [/palazzo/, 'palazzo pants'], [/culotte/, 'culottes'], [/jean|vaquer|denim/, 'jeans']],
+  dresses: [[/enterizo|jumpsuit|overol|romper|\bmono\b/, 'jumpsuit']],
+  outerwear: [[/blazer/, 'blazer'], [/gabardina|trench/, 'trench coat'], [/abrigo|sobretodo|coat/, 'coat'], [/chaleco|vest/, 'vest'],
+    [/cardigan|saco/, 'cardigan'], [/parka/, 'parka'], [/bomber/, 'bomber jacket']],
+};
+const NOUN_DEFAULT = { tops: 'top', bottoms: 'pants', dresses: 'dress', outerwear: 'jacket' };
+const FIT_EN = {
+  ajustado: { pre: 'fitted tight body-hugging', tops: 'slim fit, snug through the chest and waist', bottoms: 'slim fit, close to the body from hip to hem', dresses: 'slim fit, close to the body', outerwear: 'tailored slim fit, close to the body' },
+  regular: { pre: 'regular-fit', tops: 'classic straight cut, natural silhouette', bottoms: 'straight cut, natural silhouette from hip to hem', dresses: 'classic cut, natural silhouette', outerwear: 'classic straight cut, natural silhouette' },
+  ancho: { pre: 'oversized baggy loose-fit', tops: 'dropped shoulders, relaxed wide boxy silhouette', bottoms: 'relaxed wide silhouette from hip to hem', dresses: 'relaxed wide flowing silhouette', outerwear: 'dropped shoulders, relaxed wide silhouette' },
+};
+function garmentDes(g) {
+  const cat = g.categoria, corte = FIT_EN[g.corte] ? g.corte : 'regular', fit = FIT_EN[corte];
+  let noun = (NOUN_EN[cat] || []).find(([re]) => re.test(norm(g.nombre)))?.[1] || NOUN_DEFAULT[cat] || 'garment';
+  let pre = fit.pre;
+  if (cat === 'bottoms' && noun !== 'skirt') {
+    if (corte === 'ancho') pre = 'oversized baggy wide-leg loose-fit';
+    if (corte === 'ajustado' && noun !== 'shorts') noun = `skinny ${noun}`;
+  }
+  const c = norm(g.color);
+  const known = Object.keys(COLOR_EN).sort((a, b) => b.length - a.length).find((k) => new RegExp(`\\b${k}\\b`).test(c));
+  return `${pre} ${known ? COLOR_EN[known] + ' ' : ''}${noun}, ${fit[cat] || fit.tops}`;
+}
+const cutTag = (g) => (g?.corte && g.corte !== 'regular' ? `@${g.corte}` : '');
+
 const SPACE_SPECS = {
   'franciszzj/Leffa': {
     endpoint: '/leffa_predict_vt',
     kinds: ['upper', 'lower', 'overall', 'outer'],
-    args: ({ human, garment, kind, seed }) => [
+    // src_image, ref_image, ref_acceleration, step, scale, seed, vt_model_type, vt_garment_type, vt_repaint
+    args: ({ human, garment, kind, cat, seed }) => [
       human, garment, false, 30, 2.5, seed,
-      kind === 'upper' || kind === 'outer' ? 'viton_hd' : 'dress_code',
+      LEFFA_MODEL[cat] || 'dress_code',
       kind === 'lower' ? 'lower_body' : kind === 'overall' ? 'dresses' : 'upper_body',
       false,
     ],
   },
   'yisol/IDM-VTON': {
     endpoint: '/tryon',
-    kinds: ['upper', 'outer'],
+    kinds: ['upper', 'outer'],   // su máscara automática solo cubre el torso
+    // dict, garm_img, garment_des, is_checked (máscara automática), is_checked_crop (auto_crop: false), denoise_steps, seed
     args: ({ human, garment, seed, desc }) => [{ background: human, layers: [], composite: null }, garment, desc, true, false, 30, seed],
   },
 };
@@ -1102,7 +1353,7 @@ const Tryon = {
     if (sel.outerwear) steps.push({ kind: 'outer', slot: 'outerwear', g: sel.outerwear });
     return steps;
   },
-  combo: (avatar, sel) => sha256(['c1', avatar, ...SLOTS.map((s) => `${s}=${sel[s]?.id ?? ''}`)].join('|')),
+  combo: (avatar, sel) => sha256(['c1', avatar, ...SLOTS.map((s) => `${s}=${sel[s]?.id ?? ''}${cutTag(sel[s])}`)].join('|')),
   row(avatar, sel, combo, render, path, modelo, seed) {
     const row = { user_id: App.cloud.uid, combo_hash: combo, render_hash: render, avatar_url: avatar, url_resultado: path, modelo, seed };
     for (const s of SLOTS) row[s + '_id'] = sel[s]?.id ?? null;
@@ -1151,8 +1402,9 @@ const Tryon = {
       if (!spec || !spec.kinds.includes(st.kind)) continue;
       try {
         const client = await this.client(space, status);
-        const desc = [st.g.nombre, st.g.color].filter(Boolean).join(', ') || 'garment';
-        const data = await this.submit(client, spec.endpoint, spec.args({ human: handle_file(human), garment: handle_file(garment), kind: st.kind, seed, desc }), status);
+        const cat = st.g.categoria, desc = garmentDes(st.g);
+        console.info('[Probador IA]', space, { prenda: st.g.nombre, corte: st.g.corte, vt_model_type: LEFFA_MODEL[cat], garment_des: desc });
+        const data = await this.submit(client, spec.endpoint, spec.args({ human: handle_file(human), garment: handle_file(garment), kind: st.kind, cat, seed, desc }), status);
         const out = Array.isArray(data) ? data[0] : data;
         const url = typeof out === 'string' ? out : out?.url;
         if (!url) throw new Error('El Space no devolvió imagen.');
@@ -1167,10 +1419,13 @@ const Tryon = {
     }
     throw last || new Error('Ningún Space gratuito configurado sirve para esta prenda.');
   },
+  /** Foto de la prenda centrada en 768×1024 sobre blanco: IDM-VTON estira lo que recibe a ese tamaño
+      (una camiseta oversize saldría angosta y larga), así que se le manda ya en 3:4, sin deformar. */
   async garmentBlob(g) {
-    try { return await App.cloud.blobOf(aiPath(g.url_imagen)); } catch {
-      return Img.jpeg(Img.fit(await Img.decode(await App.cloud.blobOf(g.url_imagen)), 1024));
-    }
+    let blob;
+    try { blob = await App.cloud.blobOf(aiPath(g.url_imagen)); } catch { blob = await App.cloud.blobOf(g.url_imagen); }
+    const img = await Img.decode(blob);
+    try { return await Img.jpeg(Img.letterbox(img, 768, 1024), 0.92); } finally { img.close?.(); }
   },
   /** Vista rápida local: pega las prendas recortadas sobre su foto (sin IA). */
   async local(sel) {
@@ -1212,7 +1467,7 @@ const Tryon = {
       for (let i = 0; i < steps.length; i++) {
         const part = steps.slice(0, i + 1);
         renders.push({
-          hash: await sha256(['r1', 'hf', avatar, ...part.map((st) => `${st.kind}:${st.g.id}`)].join('|')),
+          hash: await sha256(['r1', 'hf', avatar, ...part.map((st) => `${st.kind}:${st.g.id}${cutTag(st.g)}`)].join('|')),
           sel: Object.fromEntries(part.map((st) => [st.slot, st.g])),
         });
       }
@@ -1229,12 +1484,16 @@ const Tryon = {
       }
       try {
         const seed = 1 + Math.floor(Math.random() * 2147483646);
+        const face = Face.locate(avatar);   // en paralelo con la IA (una sola vez por foto)
         let human = await cloud.blobOf(start === 0 ? avatar : base.url_resultado);
         for (let i = start; i <= last; i++) {
           const st = steps[i];
           status(last - start ? `Vistiendo con IA gratis: paso ${i - start + 1} de ${last - start + 1}` : 'Vistiendo con IA gratis…');
           const out = await this.aiStep(human, await this.garmentBlob(st.g), st, seed, status);
-          const jpg = await Img.jpeg(Img.fit(await Img.decode(out.blob), 1024), 0.92);
+          // Antes de mostrarla o guardarla (y de usarla en el paso siguiente): cabeza y rostro originales encima.
+          const fixed = await Face.restore(out.blob, avatar, face, status);
+          if (fixed.note) aviso = [aviso, fixed.note].filter(Boolean).join(' ');
+          const jpg = await Img.jpeg(fixed.canvas, 0.92);
           const path = `${uid}/generated/${renders[i].hash}-${seed}.jpg`;
           await cloud.upload(path, jpg, 'image/jpeg');
           if (i < last || sel.shoes) {
@@ -1592,9 +1851,11 @@ $('#rails').addEventListener('click', (e) => {
 
 /* ═══════════════════ Añadir / editar prendas ═══════════════════ */
 const AddSheet = {
-  editing: null, cat: 'tops', clima: 'todo', mode: 'cut', cut: null, orig: null, origAlpha: false, busy: false, colorTouched: false, confirmDel: false,
+  editing: null, cat: 'tops', clima: 'todo', corte: 'regular', mode: 'cut', cut: null, orig: null, origAlpha: false, busy: false, colorTouched: false, confirmDel: false,
   chips() {
     $('#fCat').innerHTML = CATS.map((c) => `<button type="button" data-cat="${c.key}" aria-pressed="${this.cat === c.key}">${c.one}</button>`).join('');
+    $('#fCorte').innerHTML = CORTES.map(([k, l]) => `<button type="button" data-corte="${k}" aria-pressed="${this.corte === k}">${l}</button>`).join('');
+    $('#fCorteSet').hidden = this.cat === 'shoes';   // a los zapatos no se les elige corte
     $('#fClima').innerHTML = CLIMAS.map(([k, l]) => `<button type="button" data-clima="${k}" aria-pressed="${this.clima === k}">${l}</button>`).join('');
   },
   reset() {
@@ -1613,6 +1874,7 @@ const AddSheet = {
     this.editing = null;
     this.cat = cat || 'tops';
     this.clima = 'todo';
+    this.corte = 'regular';
     $('#addTitle').textContent = 'Nueva prenda';
     $('#addPick').hidden = false;
     $('#addSave').textContent = 'Guardar en el clóset';
@@ -1627,6 +1889,7 @@ const AddSheet = {
     this.editing = g;
     this.cat = g.categoria;
     this.clima = g.clima || 'todo';
+    this.corte = g.corte || 'regular';
     $('#addTitle').textContent = 'Editar prenda';
     $('#addPick').hidden = true;
     $('#addPreview').classList.remove('checker');
@@ -1728,18 +1991,21 @@ const AddSheet = {
     const nombre = $('#fName').value.trim();
     if (!nombre) { $('#fName').focus(); toast('Ponle un nombre a la prenda.'); return; }
     const color = $('#fColor').value.trim() || null;
-    const meta = { categoria: this.cat, nombre, color, color_hex: this.colorTouched ? null : this.hex || null, clima: this.clima };
+    const corte = this.cat === 'shoes' ? 'regular' : this.corte;
+    const meta = { categoria: this.cat, nombre, color, color_hex: this.colorTouched ? null : this.hex || null, clima: this.clima, corte };
     this.busy = true;
     $('#addSave').disabled = true;
     try {
       if (this.editing) {
-        const fields = { categoria: meta.categoria, nombre, color, clima: meta.clima };
+        const fields = { categoria: meta.categoria, nombre, color, clima: meta.clima, corte };
+        const otherCut = (this.editing.corte || 'regular') !== corte;
         const row = await App.cloud.updateGarment(this.editing.id, fields);
         setGarments(App.garments.map((g) => (g.id === row.id ? row : g)));
         Sheet.close('sheetAdd');
         Rails.render();
         Look.update();
-        toast('Prenda actualizada.');
+        if (otherCut) toast('Corte guardado. Toca ↻ Regenerate para vestir el look con el nuevo corte.', 4200);
+        else toast('Prenda actualizada.');
         return;
       }
       if (!this.orig) { toast('Elige primero la foto de la prenda.'); return; }
@@ -1807,6 +2073,12 @@ $('#fClima').addEventListener('click', (e) => {
   const b = e.target.closest('[data-clima]');
   if (!b) return;
   AddSheet.clima = b.dataset.clima;
+  AddSheet.chips();
+});
+$('#fCorte').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-corte]');
+  if (!b) return;
+  AddSheet.corte = b.dataset.corte;
   AddSheet.chips();
 });
 $('#fColor').addEventListener('input', () => { AddSheet.colorTouched = true; $('#fSwatch').style.background = 'transparent'; });
@@ -2017,4 +2289,5 @@ async function boot() {
 boot();
 </script>
 </body>
+</html>
 </html>
