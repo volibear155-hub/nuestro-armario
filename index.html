@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#F8F6F2">
 <title>Nuestro Armario</title>
 <script>
 const SUPABASE_URL      = "https://nuestro-armario.vercel.app/sb";
@@ -15,15 +15,17 @@ const TRYON_SPACES      = ["multimodalart/CatVTON-zerogpu", "franciszzj/Leffa", 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Instrument+Sans:wght@400;500;600&display=swap">
 <style>
 :root{
-  --paper:#ffffff; --ink:#211a1e; --ink-soft:#6f646b; --hair:#ebe5e8; --mist:#f6f3f4;
-  --velvet:#1f1822; --velvet-2:#2a2130; --velvet-3:#332838; --velvet-line:#3d3144;
-  --velvet-ink:#f3edf1; --velvet-mute:#a397a6; --blush:#e8a7b6; --blush-deep:#c77d8f; --danger:#b4374f;
+  --cream:#F8F6F2; --cream-2:#F1EDE6; --paper:#FDFCFA; --ink:#1d1a1c; --ink-soft:#6c6569; --hair:#e6e0d9; --mist:#efebe4;
+  --char:#181619; --char-2:#1f1c20; --char-3:#2a262b; --char-line:#38333a; --char-ink:#f3efe9; --char-mute:#9d959b;
+  --blush:#e8a7b6; --blush-deep:#c77d8f; --danger:#b4374f; --ok:#3f9c6d; --amber:#d9962c; --off:#b9b1b5;
   --serif:"Bodoni Moda","Bodoni 72",Didot,"Didot LT STD",Georgia,serif;
   --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --r-photo:14px; --r-card:18px; --r-sheet:24px;
+  --r-photo:16px; --r-card:18px; --r-sheet:26px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --lift:0 1px 2px rgba(24,22,25,.06),0 16px 34px -18px rgba(24,22,25,.34);
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+html,body{margin:0;background:var(--cream);color:var(--ink);font:400 15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:disabled{cursor:default;opacity:.4}
@@ -31,182 +33,339 @@ img{display:block}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .closet :focus-visible{outline-color:var(--blush)}
+::selection{background:rgba(232,167,182,.45)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@keyframes veil{from{opacity:0}to{opacity:1}}
+@keyframes shimmer{from{background-position:130% 0}to{background-position:-130% 0}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+
+/* ─── esqueletos «shimmer»: brillan mientras una imagen carga (o mientras trabaja la IA) ─── */
+.sk,.shim{background-color:var(--mist);background-image:linear-gradient(100deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.78) 50%,rgba(255,255,255,0) 70%);background-size:240% 100%;animation:shimmer 1.35s linear infinite}
+.closet .sk{background-color:var(--char-3);background-image:linear-gradient(100deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.08) 50%,rgba(255,255,255,0) 70%)}
+.sk>img{opacity:0}
+.sk-ok>img{animation:fadeIn .45s ease both}
 
 /* ─── arranque ─── */
-.boot{position:fixed;inset:0;display:grid;place-items:center;background:var(--paper);z-index:90;transition:opacity .4s}
+.boot{position:fixed;inset:0;display:grid;place-items:center;background:var(--cream);z-index:90;transition:opacity .5s var(--ease)}
 .boot.gone{opacity:0;pointer-events:none}
-.boot-word{font:italic 400 28px/1 var(--serif);color:var(--ink-soft);margin:0}
+.boot-word{font:italic 400 30px/1 var(--serif);color:var(--ink-soft);margin:0;animation:breathe 1.8s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.4}}
 
 /* ─── acceso ─── */
-.auth{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:32px 24px}
+.auth{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:32px 24px;background:radial-gradient(90% 60% at 50% 30%,#fffdf9,var(--cream))}
 .auth-in{width:min(380px,100%)}
 .auth-title{font:400 clamp(56px,16vw,84px)/.92 var(--serif);letter-spacing:-.02em;margin:0 0 20px}
 .auth-title i{font-style:italic;color:var(--blush-deep)}
 .auth-sub{color:var(--ink-soft);margin:0 0 36px;max-width:30ch}
 .auth-form{display:grid;gap:14px}
 .auth-form label{font-size:13px;color:var(--ink-soft)}
-.field{width:100%;border:0;border-bottom:1px solid var(--ink);padding:10px 0;font-size:17px;background:none;border-radius:0}
+.field{width:100%;border:0;border-bottom:1px solid var(--ink);padding:10px 0;font-size:17px;background:none;border-radius:0;transition:border-color .2s}
 .field:focus{outline:none;border-bottom-width:2px;padding-bottom:9px}
+.field::placeholder{color:#b1a9ad}
 .auth-sent p{margin:0 0 18px}
 .auth-msg{min-height:22px;margin:18px 0 0;font-size:14px;color:var(--danger)}
 .auth-msg.ok{color:var(--ink-soft)}
 
 /* ─── botones ─── */
-.btn-dark{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:13px 22px;font-weight:500}
-.btn-line{background:none;border:1px solid var(--ink);border-radius:999px;padding:12px 20px;font-weight:500}
+.btn-dark{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:13px 22px;font-weight:500;text-decoration:none;transition:transform .15s,box-shadow .25s}
+.btn-dark:not(:disabled):hover{box-shadow:0 12px 24px -12px rgba(24,22,25,.65);transform:translateY(-1px)}
+.btn-dark:not(:disabled):active{transform:scale(.97)}
+.btn-line{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:none;border:1px solid var(--ink);border-radius:999px;padding:12px 20px;font-weight:500;text-decoration:none;transition:background .2s,transform .15s}
+.btn-line:not(:disabled):hover{background:rgba(24,22,25,.05)}
+.btn-line:not(:disabled):active{transform:scale(.97)}
+.btn-soft{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--hair);background:var(--paper);border-radius:999px;padding:9px 16px;font-size:14px;font-weight:500;transition:border-color .2s,box-shadow .25s,transform .15s}
+.btn-soft svg{width:16px;height:16px;flex:0 0 auto}
+.btn-soft:not(:disabled):hover{border-color:var(--ink);box-shadow:var(--lift)}
+.btn-soft:not(:disabled):active{transform:scale(.97)}
 .btn-danger{background:none;border:0;color:var(--danger);padding:12px 4px;font-weight:500}
-.pill{border:1px solid var(--hair);background:var(--paper);border-radius:999px;padding:10px 18px;font-weight:500;font-size:14px;transition:background .2s,color .2s,border-color .2s}
-.pill:not(:disabled):hover{border-color:var(--ink)}
+.link{background:none;border:0;padding:6px 2px;font-size:13px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--ink)}
+.pill{border:1px solid var(--hair);background:var(--paper);border-radius:999px;padding:10px 18px;font-weight:500;font-size:14px;transition:background .2s,color .2s,border-color .2s,transform .15s,box-shadow .25s}
+.pill:not(:disabled):hover{border-color:var(--ink);box-shadow:var(--lift)}
+.pill:not(:disabled):active{transform:scale(.97)}
 .pill-save.saved{background:var(--ink);border-color:var(--ink);color:#fff}
 
-/* ─── app ─── */
-.app{min-height:100vh}
-.studio{position:relative;display:flex;flex-direction:column;height:min(70vh,760px);height:min(70dvh,760px);min-height:470px;background:var(--paper);padding-bottom:18px}
-.bar{display:flex;align-items:center;gap:10px;padding:14px 18px 8px}
+/* ─── estudio: lienzo crema ─── */
+.app{min-height:100vh;overflow-x:clip}
+.studio{position:relative;display:flex;flex-direction:column;height:min(78vh,800px);height:min(78dvh,800px);min-height:500px;background:radial-gradient(120% 70% at 50% 38%,#fffdf9 0%,var(--cream) 62%)}
+.bar{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 4px}
+.brand-box{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
 .brand{font:400 21px/1 var(--serif);letter-spacing:-.01em;white-space:nowrap}
-.demo-tag{position:absolute;top:12px;right:12px;z-index:3;font-size:11px;background:rgba(255,255,255,.9);border:1px solid var(--hair);border-radius:999px;padding:2px 9px;color:var(--ink-soft)}
-.bar-actions{margin-left:auto;display:flex;align-items:center;gap:2px}
-.bar-btn{background:none;border:0;padding:8px 9px;border-radius:999px;font-size:14px;font-weight:500;color:var(--ink-soft);white-space:nowrap}
-.bar-btn:hover{color:var(--ink)}
-.bar-btn[aria-pressed="true"]{color:var(--ink)}
-.bar-btn .n{display:inline-block;min-width:18px;margin-left:2px;padding:0 5px;border-radius:999px;background:var(--blush);color:var(--ink);font-size:11px;line-height:18px;text-align:center}
-.auto-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(--hair);vertical-align:1px}
-.bar-btn[aria-pressed="true"] .auto-dot{background:var(--blush-deep)}
-.me{width:34px;height:34px;border-radius:50%;border:1px solid var(--hair);padding:0;overflow:hidden;background:var(--mist);margin-left:4px}
+.ai{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;font-size:11.5px;font-weight:500;letter-spacing:.02em;color:var(--ink-soft);white-space:nowrap}
+.ai i{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(63,156,109,.16);transition:background .3s,box-shadow .3s}
+.ai[data-state="pausa"] i{background:var(--amber);box-shadow:0 0 0 3px rgba(217,150,44,.2)}
+.ai[data-state="off"] i{background:var(--off);box-shadow:0 0 0 3px rgba(185,177,181,.2)}
+.ai[data-busy] i{animation:ping 1.3s ease-out infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(63,156,109,.5)}100%{box-shadow:0 0 0 8px rgba(63,156,109,0)}}
+.ai:hover{color:var(--ink)}
+.bar-actions{margin-left:auto;display:flex;align-items:center;gap:4px}
+.bar-btn{position:relative;display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;background:none;padding:8px 11px;border-radius:999px;font-size:14px;font-weight:500;color:var(--ink);white-space:nowrap;transition:background .2s,border-color .2s,transform .15s,box-shadow .25s}
+.bar-btn svg{width:17px;height:17px;flex:0 0 auto}
+.bar-btn:hover{background:rgba(24,22,25,.05)}
+.bar-btn:active{transform:scale(.95)}
+.bar-btn.roulette{border-color:var(--hair);background:var(--paper);box-shadow:0 1px 2px rgba(24,22,25,.05)}
+.bar-btn.roulette:hover{box-shadow:var(--lift)}
+.bar-btn.roulette[aria-busy="true"]{border-color:var(--ink)}
+.bar-btn.roulette[aria-busy="true"] svg{animation:spin .7s linear infinite}
+.bar-btn .n{display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:var(--blush);color:var(--ink);font-size:11px;font-weight:600;line-height:18px;text-align:center}
+.me{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--hair);padding:0;overflow:hidden;background:var(--mist);margin-left:4px;transition:box-shadow .25s,transform .15s}
+.me:hover{box-shadow:0 0 0 3px rgba(232,167,182,.4)}
+.me:active{transform:scale(.94)}
 .me img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
 
-.stage-wrap{flex:1;min-height:0;position:relative;margin:4px 18px 0;display:flex;align-items:center;justify-content:center}
+.stage-wrap{flex:1;min-height:0;position:relative;margin:8px 16px 0;display:flex;align-items:center;justify-content:center}
 .stage{position:relative;width:240px;height:320px}
-.stage::before{content:"";position:absolute;left:8%;right:8%;bottom:-14px;height:28px;border-radius:50%;background:radial-gradient(closest-side,rgba(33,26,30,.22),transparent);filter:blur(4px)}
-.layer{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:var(--r-photo);opacity:0;transition:opacity .5s ease;box-shadow:0 1px 0 var(--hair),0 30px 60px -34px rgba(33,26,30,.5);background:var(--mist)}
-.layer.on{opacity:1}
+.stage::before{content:"";position:absolute;left:10%;right:10%;bottom:-16px;height:30px;border-radius:50%;background:radial-gradient(closest-side,rgba(24,22,25,.24),transparent);filter:blur(5px)}
+.layer{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:var(--r-photo);opacity:0;transition:opacity .55s ease,filter .5s ease;box-shadow:0 1px 2px rgba(24,22,25,.08),0 26px 50px -26px rgba(24,22,25,.42),0 60px 90px -60px rgba(24,22,25,.35);background:var(--mist)}
+.layer.on{opacity:1;animation:develop .8s var(--ease)}
+@keyframes develop{from{filter:blur(8px) saturate(.5) brightness(1.06)}}
 .stage.dim .layer.on{filter:saturate(.7);opacity:.55}
+.stage.busy .layer.on{filter:blur(2px) saturate(.6) brightness(1.04)}
 
-.empty{position:absolute;inset:0;border:1px dashed #d8cfd4;border-radius:var(--r-photo);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;background:var(--paper)}
-.empty svg{width:34%;max-height:44%;color:#cbbfc6;margin-bottom:14px}
+.empty{position:absolute;inset:0;border:1px dashed #d6cec6;border-radius:var(--r-photo);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;background:rgba(253,252,250,.75)}
+.empty svg{width:34%;max-height:44%;color:#cbc1b8;margin-bottom:14px}
 .empty h2{font:400 26px/1.1 var(--serif);margin:0 0 8px}
 .empty p{color:var(--ink-soft);margin:0 0 18px;font-size:14px;max-width:26ch}
 
-.badge{position:absolute;top:12px;left:12px;margin:0;background:rgba(255,255,255,.9);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none}
-.badge.show{opacity:1}
-.dress-btn{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);white-space:nowrap;box-shadow:0 10px 30px -10px rgba(0,0,0,.4)}
+.badge{position:absolute;top:12px;left:12px;z-index:5;margin:0;background:rgba(253,252,250,.92);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:500;opacity:0;transform:translateY(-4px);transition:opacity .3s,transform .3s var(--ease);pointer-events:none;box-shadow:0 4px 14px -6px rgba(24,22,25,.3)}
+.badge.show{opacity:1;transform:none}
+.demo-tag{position:absolute;top:12px;right:12px;z-index:5;font-size:11px;background:rgba(253,252,250,.92);border:1px solid var(--hair);border-radius:999px;padding:2px 9px;color:var(--ink-soft)}
+.dress-btn{position:absolute;left:50%;bottom:18px;z-index:5;transform:translateX(-50%);white-space:nowrap;box-shadow:0 10px 30px -10px rgba(0,0,0,.45)}
+.dress-btn:not(:disabled):hover{transform:translateX(-50%) translateY(-1px)}
 
-.loader{position:absolute;inset:0;border-radius:var(--r-photo);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(255,255,255,.6);-webkit-backdrop-filter:blur(10px) saturate(.85);backdrop-filter:blur(10px) saturate(.85);animation:veil .35s ease both}
-@keyframes veil{from{opacity:0}to{opacity:1}}
-.seam{position:absolute;top:0;bottom:0;left:0;width:90px;transform:translateX(-90px);animation:seam 2.8s cubic-bezier(.65,0,.35,1) infinite alternate;pointer-events:none}
-.seam::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent)}
-.seam::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:repeating-linear-gradient(180deg,var(--ink) 0 7px,transparent 7px 13px);opacity:.45}
-@keyframes seam{to{transform:translateX(var(--seam-end,300px))}}
-.loader-title{position:relative;font:italic 400 clamp(22px,4.4vw,30px)/1.1 var(--serif);margin:0 0 8px}
-.loader-sub{position:relative;margin:0;font-size:13px;color:var(--ink-soft);min-height:20px;transition:opacity .3s}
-.loader-time{position:relative;margin:10px 0 0;font-size:12px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+/* Moodboard del look: su foto limpia + una tarjeta flotante con las prendas elegidas */
+.mood{position:absolute;right:-12px;bottom:16px;z-index:4;width:min(82%,300px);margin:0;background:rgba(253,252,250,.93);-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);border:1px solid rgba(255,255,255,.8);border-radius:18px;padding:10px 12px 11px;box-shadow:0 26px 50px -26px rgba(24,22,25,.55),0 2px 8px rgba(24,22,25,.06);transform:rotate(-1.4deg);transform-origin:100% 100%;animation:moodIn .6s var(--ease) both}
+@keyframes moodIn{from{opacity:0;transform:translateY(16px) rotate(1deg)}}
+.mood-head{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:2px 0 8px;text-align:left}
+.mood-title{font:italic 400 17px/1.1 var(--serif);letter-spacing:-.005em}
+.mood-count{margin-left:auto;font-size:11px;color:var(--ink-soft)}
+.mood-chev{width:8px;height:8px;border-right:1.5px solid var(--ink-soft);border-bottom:1.5px solid var(--ink-soft);transform:translateY(-2px) rotate(45deg);transition:transform .25s}
+.mood.min .mood-chev{transform:translateY(2px) rotate(-135deg)}
+.mood.min .mood-items,.mood.min .mood-foot{display:none}
+.mood-items{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.mood-item{margin:0;min-width:0;animation:rise .5s var(--ease) both}
+.mood-item:nth-child(2){animation-delay:.06s}.mood-item:nth-child(3){animation-delay:.12s}.mood-item:nth-child(4){animation-delay:.18s}.mood-item:nth-child(5){animation-delay:.24s}
+.mood-pic{display:grid;place-items:center;aspect-ratio:4/5;border-radius:10px;background-color:var(--cream-2);overflow:hidden}
+.mood-pic img{width:84%;height:84%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(24,22,25,.22))}
+.mood-item figcaption{margin-top:4px;font-size:10.5px;line-height:1.25;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.mood-foot{display:flex;align-items:center;gap:7px;margin:9px 0 0;padding-top:8px;border-top:1px solid var(--hair);font-size:10.5px;line-height:1.3;letter-spacing:.02em;color:var(--ink-soft)}
+.mood-foot i{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--amber)}
+.mood[data-kind="off"] .mood-foot i,.mood[data-kind="zapatos"] .mood-foot i{background:var(--off)}
 
-.studio-foot{padding:16px 18px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
-.note{margin:0;min-height:20px;font-size:13px;color:var(--ink-soft);text-align:center;max-width:46ch}
+/* Mientras la IA trabaja: la foto se desenfoca, un brillo la recorre y una tarjeta con esqueletos */
+.loader{position:absolute;inset:0;z-index:6;border-radius:var(--r-photo);overflow:hidden;display:flex;align-items:flex-end;justify-content:center;padding:14px;background:linear-gradient(180deg,rgba(248,246,242,.06) 30%,rgba(248,246,242,.6));animation:veil .35s ease both}
+.loader::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.62) 50%,rgba(255,255,255,0) 62%);background-size:260% 100%;animation:shimmer 2.1s cubic-bezier(.45,0,.55,1) infinite;pointer-events:none}
+.loader-card{position:relative;width:min(100%,300px);background:rgba(253,252,250,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.8);border-radius:18px;padding:13px 16px 13px;box-shadow:0 20px 44px -24px rgba(24,22,25,.5)}
+.loader-title{margin:0 0 3px;padding-right:44px;font:italic 400 21px/1.15 var(--serif)}
+.loader-sub{margin:0;font-size:12.5px;color:var(--ink-soft);min-height:19px}
+.loader-thumbs{display:flex;gap:6px;margin:10px 0 0}
+.loader-thumbs span{width:34px;height:42px;border-radius:9px;display:grid;place-items:center;overflow:hidden}
+.loader-thumbs img{width:86%;height:86%;object-fit:contain}
+.sk-lines{display:grid;gap:6px;margin:10px 0 0}
+.sk-lines i{display:block;height:7px;border-radius:6px}
+.sk-lines i:first-child{width:92%}
+.sk-lines i:last-child{width:62%}
+.loader-time{position:absolute;top:14px;right:15px;margin:0;font-size:11.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+
+.studio-foot{padding:16px 16px 20px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.note{margin:0;min-height:20px;font-size:13px;color:var(--ink-soft);text-align:center;max-width:48ch}
 .note.err{color:var(--danger)}
-.note button{background:none;border:0;padding:0 0 0 6px;text-decoration:underline;color:inherit;font-size:13px}
-.actions{display:flex;gap:10px;justify-content:center}
+.note button{background:none;border:0;padding:0 0 0 6px;text-decoration:underline;text-underline-offset:3px;color:var(--ink);font-size:13px;font-weight:500}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 
-/* ─── clóset (cajón de terciopelo) ─── */
-.closet{position:relative;z-index:2;background:var(--velvet);color:var(--velvet-ink);border-radius:26px 26px 0 0;margin-top:-6px;padding:20px 0 calc(28px + env(safe-area-inset-bottom));min-height:46vh}
-.climate{display:flex;gap:8px;overflow-x:auto;padding:0 18px 6px;scrollbar-width:none}
+/* ─── clóset: panel carbón ─── */
+.closet{position:relative;z-index:2;background:var(--char);color:var(--char-ink);border-radius:28px 28px 0 0;margin-top:-10px;padding:22px 0 calc(18px + env(safe-area-inset-bottom));min-height:50vh;box-shadow:0 -18px 40px -30px rgba(24,22,25,.6)}
+.climate{display:flex;gap:8px;overflow-x:auto;padding:0 16px 6px;scrollbar-width:none}
 .climate::-webkit-scrollbar,.track::-webkit-scrollbar{display:none}
-.chip{flex:0 0 auto;border:1px solid var(--velvet-line);background:none;color:var(--velvet-mute);border-radius:999px;padding:6px 14px;font-size:13px}
-.chip[aria-pressed="true"]{background:var(--velvet-ink);border-color:var(--velvet-ink);color:var(--velvet)}
-.rail{padding:18px 0 4px}
-.rail-head{display:flex;align-items:baseline;gap:10px;padding:0 18px 10px}
+.chip{flex:0 0 auto;border:1px solid var(--char-line);background:none;color:var(--char-mute);border-radius:999px;padding:6px 14px;font-size:13px;transition:background .25s,color .25s,border-color .25s,transform .15s}
+.chip:hover{color:var(--char-ink)}
+.chip:active{transform:scale(.95)}
+.chip[aria-pressed="true"]{background:var(--char-ink);border-color:var(--char-ink);color:var(--char)}
+.rail{padding:18px 0 2px}
+.rail-head{display:flex;align-items:baseline;gap:10px;padding:0 16px 8px}
 .rail-head h3{margin:0;font:italic 400 23px/1 var(--serif);letter-spacing:-.005em}
-.rail-head .count{font-size:12px;color:var(--velvet-mute)}
+.rail-head .count{font-size:12px;color:var(--char-mute)}
 .rail-head .tools{margin-left:auto;display:flex;align-items:center;gap:6px}
-.add-btn{width:30px;height:30px;border-radius:50%;border:1px solid var(--velvet-line);background:none;color:var(--velvet-ink);font-size:18px;line-height:1;display:grid;place-items:center;padding:0}
-.hide-btn{background:none;border:0;color:var(--velvet-mute);font-size:13px;padding:6px 8px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--velvet-line)}
-.hide-btn:hover{color:var(--velvet-ink)}
+.add-btn{width:30px;height:30px;border-radius:50%;border:1px solid var(--char-line);background:none;color:var(--char-ink);font-size:18px;line-height:1;display:grid;place-items:center;padding:0;transition:background .2s,border-color .2s,transform .15s}
+.add-btn:hover{background:var(--char-3);border-color:var(--char-mute)}
+.add-btn:active{transform:scale(.9)}
+.hide-btn{background:none;border:0;color:var(--char-mute);font-size:13px;padding:6px 8px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--char-line)}
+.hide-btn:hover{color:var(--char-ink)}
 .rail.is-hidden h3{opacity:.4}
 .rail.is-hidden .track{display:none}
-.track{display:flex;gap:10px;overflow-x:auto;padding:2px 18px 12px;scroll-snap-type:x proximity;scroll-padding:18px}
-.card{position:relative;flex:0 0 auto;width:108px;height:138px;border-radius:var(--r-card);border:1px solid transparent;background:radial-gradient(120% 80% at 50% 0%,var(--velvet-3),var(--velvet-2));padding:12px 10px 24px;scroll-snap-align:start;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:border-color .2s,transform .15s}
-.card:active{transform:scale(.97)}
+.track{display:flex;gap:12px;overflow-x:auto;padding:6px 16px 14px;scroll-snap-type:x proximity;scroll-padding:16px;overscroll-behavior-x:contain;scrollbar-width:none}
+.item{position:relative;flex:0 0 auto;scroll-snap-align:start}
+.card{position:relative;display:block;width:112px;height:144px;border-radius:var(--r-card);border:1px solid rgba(255,255,255,.05);background:radial-gradient(120% 80% at 50% 0%,var(--char-3),var(--char-2));padding:14px 10px 26px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .3s var(--ease),border-color .25s,box-shadow .3s}
+.card .pic{display:block;width:100%;height:100%;border-radius:10px}
 .card img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45));pointer-events:none}
-.card .nm{position:absolute;left:10px;right:10px;bottom:7px;font-size:11px;color:var(--velvet-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
-.card[aria-pressed="true"]{border-color:var(--blush)}
-.card[aria-pressed="true"]::after{content:"✓";position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;background:var(--blush);color:var(--velvet);font-size:12px;font-weight:600;display:grid;place-items:center}
-.card .edit{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:var(--velvet-ink);font-size:13px;line-height:1;padding:0;opacity:0;transition:opacity .2s}
-@media (hover:hover){.card:hover .edit,.card .edit:focus-visible{opacity:1}}
+.card .nm{position:absolute;left:10px;right:10px;bottom:7px;font-size:11px;color:var(--char-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;transition:color .25s}
+@media (hover:hover){.card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.14)}}
+.card:active{transform:scale(.97)}
+.card[aria-pressed="true"]{border-color:var(--blush);box-shadow:0 0 0 1px var(--blush),0 16px 32px -16px rgba(232,167,182,.55);transform:translateY(-3px)}
+.card[aria-pressed="true"] .nm{color:var(--char-ink)}
+.card[aria-pressed="true"]::after{content:"✓";position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;background:var(--blush);color:var(--char);font-size:12px;font-weight:600;display:grid;place-items:center;animation:tick .35s var(--ease)}
+@keyframes tick{from{transform:scale(.3);opacity:0}}
+.card.spin{border-color:var(--char-ink);box-shadow:0 0 0 2px rgba(243,239,233,.9),0 12px 30px -10px rgba(243,239,233,.35);transform:translateY(-4px) scale(1.04);transition-duration:.08s}
+.card.landed{animation:land .55s var(--ease)}
+@keyframes land{0%{transform:translateY(-4px) scale(1.1)}60%{transform:translateY(-3px) scale(.98)}100%{transform:translateY(-3px)}}
+.card-edit{position:absolute;top:7px;left:7px;z-index:1;width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.1);background:rgba(24,22,25,.62);color:var(--char-ink);display:grid;place-items:center;padding:0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background .2s,transform .15s}
+.card-edit svg{width:13px;height:13px}
+.card-edit:hover{background:rgba(24,22,25,.92)}
+.card-edit:active{transform:scale(.88)}
 .card.fresh{animation:fresh 1.6s ease}
 @keyframes fresh{0%,100%{box-shadow:0 0 0 0 transparent}30%{box-shadow:0 0 0 3px var(--blush)}}
-.card.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px dashed var(--velvet-line);background:none;color:var(--velvet-mute);font-size:13px;padding:10px}
-.card.add span{font-size:24px;line-height:1;color:var(--velvet-ink)}
-.card .ph{display:block;width:100%;height:100%;border-radius:10px;background-color:var(--velvet-3)}
+.card.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px dashed var(--char-line);background:none;color:var(--char-mute);font-size:13px;padding:10px;scroll-snap-align:start;flex:0 0 auto}
+.card.add span{font-size:24px;line-height:1;color:var(--char-ink)}
+.card.add:hover{border-color:var(--char-mute);color:var(--char-ink)}
+.card .ph{display:block;width:100%;height:100%;border-radius:10px;background-color:var(--char-3)}
 .ph-fail{display:block;width:100%;height:100%;border-radius:inherit;background:var(--mist) center/34% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30' fill='none' stroke='%23b9adb4' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M20 4a3 3 0 1 1 3 3c-1.5 0-3 1-3 2.5V11M20 11 3 25h34L20 11Z'/%3E%3C/svg%3E")}
-.card .ph-fail{background-color:var(--velvet-3);border-radius:10px}
-.tile-img .ph{display:block;width:100%;height:100%;background-color:var(--mist)}
+.card .ph-fail{background-color:var(--char-3);border-radius:10px}
 .me .ph-fail{border-radius:50%}
-.preview-msg{margin:0;padding:0 24px;text-align:center;color:var(--ink-soft);font-size:14px}
-.engine{margin:22px 0 0;padding:18px 0 0;border-top:1px solid var(--hair)}
-.engine-label{margin:0;font-size:13px;color:var(--ink-soft)}
-.engine .seg{margin:8px 0 14px}
-.token{display:block;font-size:13px;color:var(--ink-soft)}
-.closet-foot{margin:14px 18px 0;font-size:12px;color:var(--velvet-mute)}
+.foot{margin:26px 16px 0;padding:18px 0 4px;border-top:1px solid var(--char-line);text-align:center;font:italic 400 13.5px/1.4 var(--serif);letter-spacing:.01em;color:var(--char-mute)}
 
-/* ─── hojas ─── */
+/* ─── hojas (modales) ─── */
 .sheet{position:fixed;inset:0;z-index:60}
-.scrim{position:absolute;inset:0;background:rgba(20,14,18,.42);animation:veil .25s}
-.panel{position:absolute;left:0;right:0;bottom:0;max-height:92vh;max-height:92dvh;overflow:auto;background:var(--paper);border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding:20px 20px calc(22px + env(safe-area-inset-bottom));animation:rise .3s cubic-bezier(.2,.8,.2,1)}
-@keyframes rise{from{transform:translateY(40px);opacity:0}}
+.scrim{position:absolute;inset:0;background:rgba(24,22,25,.46);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:veil .25s}
+.panel{position:absolute;left:0;right:0;bottom:0;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:var(--paper);border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));animation:rise .35s var(--ease);box-shadow:0 -20px 60px -30px rgba(24,22,25,.5)}
+.panel::before{content:"";display:block;width:38px;height:4px;border-radius:4px;background:var(--hair);margin:-8px auto 12px}
 .panel-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .panel-head h2{margin:0;font:400 28px/1.1 var(--serif);letter-spacing:-.01em}
-.x{margin-left:auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--hair);background:none;font-size:15px}
-.preview{position:relative;height:280px;border-radius:var(--r-card);overflow:hidden;background:var(--mist);display:grid;place-items:center}
-.preview.checker{background-color:#fbf9fa;background-image:linear-gradient(45deg,#efe9ec 25%,transparent 25%,transparent 75%,#efe9ec 75%),linear-gradient(45deg,#efe9ec 25%,transparent 25%,transparent 75%,#efe9ec 75%);background-size:22px 22px;background-position:0 0,11px 11px}
-.preview img{max-width:86%;max-height:88%;object-fit:contain}
-.work{position:absolute;left:16px;right:16px;bottom:14px;background:rgba(255,255,255,.92);border-radius:12px;padding:10px 12px;font-size:13px}
+.x{margin-left:auto;flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--hair);background:none;font-size:15px;transition:background .2s,transform .15s}
+.x:hover{background:var(--mist)}
+.x:active{transform:scale(.92)}
+.preview{position:relative;height:clamp(220px,36vh,300px);border-radius:var(--r-card);overflow:hidden;background:var(--cream-2);display:grid;place-items:center}
+.preview.checker{background-color:#fbf9f7;background-image:linear-gradient(45deg,#efe9e4 25%,transparent 25%,transparent 75%,#efe9e4 75%),linear-gradient(45deg,#efe9e4 25%,transparent 25%,transparent 75%,#efe9e4 75%);background-size:22px 22px;background-position:0 0,11px 11px}
+.preview img{max-width:86%;max-height:88%;object-fit:contain;animation:fadeIn .35s ease}
+.preview.has-img #addPick{position:absolute;left:0;right:0;bottom:14px;animation:rise .3s var(--ease)}
+.preview-msg{margin:0;padding:0 24px;text-align:center;color:var(--ink-soft);font-size:14px}
+.work{position:absolute;left:16px;right:16px;bottom:14px;background:rgba(253,252,250,.94);border-radius:12px;padding:10px 12px;font-size:13px;box-shadow:0 10px 24px -14px rgba(24,22,25,.4)}
 .work p{margin:0 0 6px}
 .track-bar{height:3px;background:var(--hair);border-radius:3px;overflow:hidden}
 .track-bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
+.tools-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:12px 0 0}
+.tools-row .seg{margin:0;flex:1 1 220px}
+.tools-row .link{margin-left:auto}
 .seg{display:flex;gap:6px;margin:12px 0 0;padding:4px;background:var(--mist);border-radius:999px}
-.seg button{flex:1;border:0;background:none;border-radius:999px;padding:8px;font-size:13px;font-weight:500;color:var(--ink-soft)}
-.seg button[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(33,26,30,.12)}
+.seg button{flex:1;border:0;background:none;border-radius:999px;padding:8px;font-size:13px;font-weight:500;color:var(--ink-soft);transition:background .25s,color .25s,box-shadow .25s}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(24,22,25,.14)}
 .form{display:grid;gap:18px;margin-top:18px}
 .form label,.form legend{display:block;font-size:13px;color:var(--ink-soft);padding:0}
 .form fieldset{border:0;margin:0;padding:0}
 .form .field{margin-top:2px}
+.req{margin-left:4px;font-size:11px;color:var(--blush-deep)}
+.sugs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sugs button{border:1px dashed #d3cbc3;background:none;border-radius:999px;padding:5px 12px;font-size:13px;color:var(--ink-soft);transition:border-color .2s,color .2s,background .2s,transform .15s}
+.sugs button:hover{border-style:solid;border-color:var(--ink);color:var(--ink)}
+.sugs button:active{transform:scale(.95)}
+.sugs button[aria-pressed="true"]{border-style:solid;border-color:var(--ink);background:var(--ink);color:#fff}
+.field-err{margin:6px 0 0;font-size:12.5px;color:var(--danger)}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 .color-line{display:flex;align-items:center;gap:10px}
-.swatch{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:1px solid var(--hair)}
+.swatch{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:1px solid var(--hair);transition:background .3s}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.chips button{border:1px solid var(--hair);background:none;border-radius:999px;padding:7px 14px;font-size:14px}
+.chips button{border:1px solid var(--hair);background:none;border-radius:999px;padding:7px 14px;font-size:14px;transition:background .2s,color .2s,border-color .2s,transform .15s}
+.chips button:hover{border-color:#cfc6be}
+.chips button:active{transform:scale(.95)}
 .chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
 .form-actions{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin-top:4px}
-.tabs{display:flex;gap:18px;margin:0 0 16px;border-bottom:1px solid var(--hair)}
-.tabs button{border:0;background:none;padding:8px 0 10px;color:var(--ink-soft);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs{display:flex;gap:18px;margin:0 0 14px;border-bottom:1px solid var(--hair)}
+.tabs button{border:0;background:none;padding:8px 0 10px;color:var(--ink-soft);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .2s,border-color .2s}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px}
-.tile{margin:0;position:relative}
-.tile-img{display:block;width:100%;aspect-ratio:3/4;border:0;padding:0;border-radius:var(--r-photo);overflow:hidden;background:var(--mist)}
-.tile-img img{width:100%;height:100%;object-fit:cover}
-.tile figcaption{font-size:12px;color:var(--ink-soft);margin-top:6px;line-height:1.35}
-.tile-fav{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:15px;line-height:1}
-.tile-fav[aria-pressed="true"]{color:var(--blush-deep)}
 .muted{color:var(--ink-soft);font-size:14px}
-.me-photo{width:min(220px,60%);aspect-ratio:3/4;border-radius:var(--r-photo);overflow:hidden;background:var(--mist);margin:0 auto 16px}
+
+/* ─── lookbook: planificador semanal + galería tipo polaroid ─── */
+.planner-wrap{margin:0 0 18px;padding:14px;border-radius:18px;background:var(--cream);border:1px solid var(--hair)}
+.planner-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 0 10px}
+.planner-head h3{margin:0;font:italic 400 19px/1.1 var(--serif)}
+.planner-head .muted{margin-left:auto;font-size:12px}
+.planner{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;border:1px solid var(--hair);background:var(--paper);border-radius:13px;padding:6px 3px 7px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);transition:transform .2s var(--ease),border-color .2s,background .2s,color .2s}
+.day:hover{border-color:#cfc6be}
+.day:active{transform:scale(.95)}
+.day .slot{display:grid;place-items:center;width:100%;max-width:46px;aspect-ratio:3/4;border-radius:8px;background-color:var(--mist);overflow:hidden;color:#b3aaae;font-size:15px;font-weight:400;letter-spacing:0}
+.day .slot img{width:100%;height:100%;object-fit:cover}
+.day.today{color:var(--ink);border-color:var(--ink)}
+.day[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff;transform:translateY(-2px)}
+.day[aria-pressed="true"] .slot{background-color:rgba(255,255,255,.14);color:#fff}
+.plan-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--paper);border:1px solid var(--hair);font-size:13px;animation:rise .3s var(--ease)}
+.plan-bar .plan-acts{display:flex;gap:2px;margin-left:auto}
+.plan-bar button{border:0;background:none;border-radius:999px;padding:6px 10px;font-size:13px;font-weight:500;transition:background .2s}
+.plan-bar button:hover{background:var(--mist)}
+.plan-tip{flex-basis:100%;font-size:12px;color:var(--ink-soft)}
+.occ-filter{margin:-2px 0 16px}
+.occ-filter button{padding:5px 12px;font-size:13px}
+.book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+.polaroid{position:relative;margin:0;min-width:0;background:#fff;border-radius:6px;padding:8px 8px 10px;box-shadow:0 1px 2px rgba(24,22,25,.07),0 16px 30px -20px rgba(24,22,25,.42);transition:transform .3s var(--ease),box-shadow .3s;animation:rise .45s var(--ease) both}
+.polaroid:nth-child(3n+1){transform:rotate(-.7deg)}
+.polaroid:nth-child(3n+2){transform:rotate(.5deg)}
+@media (hover:hover){.polaroid:hover{transform:translateY(-3px) rotate(0);box-shadow:0 1px 2px rgba(24,22,25,.07),0 26px 40px -22px rgba(24,22,25,.5)}}
+.pol-img{position:relative;display:block;width:100%;aspect-ratio:3/4;border:0;padding:0;border-radius:3px;overflow:hidden;background-color:var(--mist)}
+.pol-img img{width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease)}
+@media (hover:hover){.pol-img:hover img{transform:scale(1.025)}}
+.picking .pol-img::after{content:"Asignar a este día";position:absolute;left:8px;right:8px;bottom:8px;padding:7px;border-radius:999px;background:rgba(24,22,25,.8);color:#fff;font-size:12px;font-weight:500;text-align:center;animation:fadeIn .25s}
+.pol-fav{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.94);font-size:15px;line-height:1;box-shadow:0 4px 12px -6px rgba(24,22,25,.45);transition:transform .15s}
+.pol-fav:active{transform:scale(.86)}
+.pol-fav[aria-pressed="true"]{color:var(--blush-deep)}
+.pol-day{position:absolute;top:14px;left:14px;max-width:calc(100% - 66px);background:var(--ink);color:#fff;border-radius:999px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pol-thumbs{display:flex;gap:5px;margin:8px 0 0;min-height:36px;overflow:hidden}
+.pol-thumbs span{flex:0 0 auto;width:30px;height:36px;border-radius:7px;background-color:var(--cream);display:grid;place-items:center;overflow:hidden}
+.pol-thumbs img{width:84%;height:84%;object-fit:contain}
+.pol-cap{margin:6px 2px 0;font:italic 400 14px/1.3 var(--serif);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}
+.pol-occ{-webkit-appearance:none;appearance:none;display:block;margin:8px 0 0;max-width:100%;border:1px dashed #d3cbc3;background:none;border-radius:999px;padding:4px 12px;font-size:12px;color:var(--ink-soft);cursor:pointer;transition:border-color .2s,background .2s}
+.pol-occ:hover{border-color:var(--ink)}
+.pol-occ[data-set]{border-style:solid;border-color:var(--blush);background:#fbeef1;color:var(--ink);font-weight:500}
+.pol-actions{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}
+.pol-actions button{border:1px solid var(--hair);background:var(--paper);border-radius:999px;padding:7px 6px;font-size:12px;font-weight:500;line-height:1.2;transition:border-color .2s,background .2s,transform .15s}
+.pol-actions button:hover{border-color:var(--ink)}
+.pol-actions button:active{transform:scale(.96)}
+.card-prev{display:grid;place-items:center;background:var(--cream);border-radius:18px;padding:14px;margin:0 0 16px}
+.card-prev img{width:auto;max-width:100%;max-height:min(58vh,620px);border-radius:10px;box-shadow:0 20px 40px -24px rgba(24,22,25,.55)}
+
+/* ─── su foto y ajustes ─── */
+.me-photo{width:min(220px,60%);aspect-ratio:3/4;border-radius:var(--r-photo);overflow:hidden;background:var(--mist);margin:0 auto 16px;box-shadow:var(--lift)}
 .me-photo img{width:100%;height:100%;object-fit:cover}
 .tips{margin:0 0 18px;padding-left:18px;color:var(--ink-soft);font-size:14px}
 .tips li{margin:3px 0}
 .me-actions{display:flex;gap:10px;flex-wrap:wrap}
+.engine{margin:22px 0 0;padding:18px 0 0;border-top:1px solid var(--hair)}
+.engine-label{margin:0;font-size:13px;color:var(--ink-soft)}
+.engine .seg{margin:8px 0 16px}
+.token{display:block;font-size:13px;color:var(--ink-soft)}
 .fine{font-size:12px;color:var(--ink-soft);margin:16px 0 0}
 
-.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;border-radius:16px;padding:11px 18px;font-size:14px;line-height:1.4;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:80;max-width:min(92vw,460px);text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;border-radius:16px;padding:11px 18px;font-size:14px;line-height:1.4;opacity:0;pointer-events:none;transition:opacity .25s,transform .3s var(--ease);z-index:80;max-width:min(92vw,460px);text-align:center;box-shadow:0 16px 40px -18px rgba(24,22,25,.6)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* ─── celular primero; ajustes para pantallas angostas y para escritorio ─── */
+@media (max-width:440px){.bar-btn .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media (max-width:379px){
+  .bar{gap:6px;padding-left:12px;padding-right:12px}
+  .brand{font-size:18px}
+  .bar-btn{padding:8px 9px}
+  .bar-btn .lbl-auto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .stage-wrap{margin:6px 12px 0}
+  .mood{right:-6px}
+  .day{font-size:9.5px;letter-spacing:.03em}
+  .panel{padding-left:14px;padding-right:14px}
+}
+@media (min-width:620px){.book{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:720px){.pol-actions{grid-template-columns:1fr 1fr}}
 @media (min-width:900px){
-  .app{display:grid;grid-template-columns:minmax(440px,1fr) minmax(420px,560px);height:100vh;overflow:hidden}
-  .studio{height:100vh;min-height:0}
-  .closet{height:100vh;overflow:auto;border-radius:0;margin:0;padding-top:28px}
-  .panel{left:50%;right:auto;top:50%;bottom:auto;width:min(560px,92vw);transform:translate(-50%,-50%);border-radius:var(--r-sheet);animation:pop .25s ease}
-  @keyframes pop{from{opacity:0;transform:translate(-50%,-48%)}}
+  .app{display:grid;grid-template-columns:minmax(460px,1fr) minmax(420px,560px);height:100vh;height:100dvh;overflow:hidden}
+  .studio{height:100%;min-height:0}
+  .bar{padding:18px 26px 6px}
+  .stage-wrap{margin:10px 30px 0}
+  .closet{height:100%;overflow:auto;border-radius:0;margin:0;padding-top:28px;box-shadow:none}
+  .panel{left:50%;right:auto;top:50%;bottom:auto;width:min(560px,92vw);transform:translate(-50%,-50%);border-radius:var(--r-sheet);animation:pop .3s var(--ease)}
+  .panel::before{display:none}
+  .panel-wide{width:min(900px,94vw)}
+  @keyframes pop{from{opacity:0;transform:translate(-50%,-47%)}}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-  .seam{display:none}
 }
 </style>
 </head>
@@ -233,11 +392,20 @@ img{display:block}
 <main id="app" class="app" hidden>
   <section class="studio" aria-label="Estudio">
     <header class="bar">
-      <span class="brand">Nuestro Armario</span>
-      <nav class="bar-actions">
-        <button id="btnLooks" class="bar-btn" type="button">Looks<span id="looksCount" class="n" hidden></span></button>
-        <button id="btnAuto" class="bar-btn" type="button" aria-pressed="true" title="Generar el look al elegir prendas"><span class="auto-dot"></span>Auto</button>
-        <button id="btnMe" class="me" type="button" aria-label="Su foto y cuenta"><img id="meThumb" alt="" hidden></button>
+      <div class="brand-box">
+        <span class="brand">Nuestro Armario</span>
+        <button id="aiStatus" class="ai" type="button" data-state="ok" title="Estado de la IA"><i aria-hidden="true"></i><span id="aiText" aria-live="polite">IA lista</span></button>
+      </div>
+      <nav class="bar-actions" aria-label="Acciones">
+        <button id="btnLooks" class="bar-btn" type="button" title="Lookbook: looks guardados y planificador semanal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="11.5" height="15" rx="1.6"/><path d="M15 7.6l3.9 1a1.4 1.4 0 0 1 1 1.7l-2.3 8.9a1.4 1.4 0 0 1-1.7 1L11.4 19.5"/><path d="M6 15.5h6.5"/></svg>
+          <span class="lbl">Looks</span><span id="looksCount" class="n" hidden></span>
+        </button>
+        <button id="btnAuto" class="bar-btn roulette" type="button" title="Ruleta: arma un look al azar con el clima elegido y lo viste">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3.4c2 0 3.2.9 4.3 2.6l2.6 4.8c1.1 1.7 2.3 2.6 4.3 2.6H21"/><path d="M3 17h3.4c1.4 0 2.4-.5 3.2-1.3M14.4 8.3c.8-.8 1.8-1.3 3.2-1.3H21"/><path d="m18 4 3 3-3 3M18 14l3 3-3 3"/></svg>
+          <span class="lbl-auto">Auto</span>
+        </button>
+        <button id="btnMe" class="me" type="button" aria-label="Su foto y ajustes"><img id="meThumb" alt="" hidden></button>
       </nav>
     </header>
     <div id="stageWrap" class="stage-wrap">
@@ -254,11 +422,15 @@ img{display:block}
           <button class="btn-dark" id="emptyUpload" type="button">Subir su foto</button>
         </div>
         <button id="dressBtn" class="btn-dark dress-btn" type="button" hidden>Vestir este look</button>
+        <aside id="mood" class="mood" aria-label="Moodboard del look" hidden></aside>
         <div id="loader" class="loader" hidden role="status" aria-live="polite">
-          <div class="seam" aria-hidden="true"></div>
-          <p class="loader-title">Vistiendo el look…</p>
-          <p class="loader-sub" id="loaderSub"></p>
-          <p class="loader-time" id="loaderTime"></p>
+          <div class="loader-card">
+            <p class="loader-title">Vistiendo el look…</p>
+            <p class="loader-sub" id="loaderSub"></p>
+            <div class="loader-thumbs" id="loaderThumbs" aria-hidden="true"></div>
+            <div class="sk-lines" aria-hidden="true"><i class="shim"></i><i class="shim"></i></div>
+            <p class="loader-time" id="loaderTime"></p>
+          </div>
         </div>
         <p id="badge" class="badge" aria-hidden="true"></p>
         <span id="demoTag" class="demo-tag" title="Sin claves de Supabase: nada se guarda en la nube y no se usa IA" hidden>Demo</span>
@@ -276,7 +448,7 @@ img{display:block}
   <section class="closet" aria-label="Clóset">
     <div class="climate" id="climate" role="group" aria-label="Filtrar por clima"></div>
     <div id="rails"></div>
-    <p class="closet-foot">Mantén presionada una prenda (o pulsa E sobre ella) para editarla o eliminarla.</p>
+    <footer class="foot">Hecho con cariño para ti • Nuestro Armario</footer>
   </section>
 </main>
 
@@ -293,12 +465,21 @@ img{display:block}
       </div>
       <div id="addWork" class="work" hidden><p id="addWorkText">Quitando el fondo…</p><div class="track-bar"><i id="addBar"></i></div></div>
     </div>
-    <div id="addMode" class="seg" role="group" aria-label="Versión de la foto" hidden>
-      <button type="button" data-mode="cut" aria-pressed="true">Sin fondo</button>
-      <button type="button" data-mode="orig" aria-pressed="false">Foto original</button>
+    <div id="addTools" class="tools-row" hidden>
+      <button type="button" id="addBg" class="btn-soft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8 20 18M8.2 16 20 6"/></svg>Quitar fondo automáticamente</button>
+      <div id="addMode" class="seg" role="group" aria-label="Versión de la foto" hidden>
+        <button type="button" data-mode="cut" aria-pressed="true">Sin fondo</button>
+        <button type="button" data-mode="orig" aria-pressed="false">Foto original</button>
+      </div>
+      <button type="button" id="addRepick" class="link">Cambiar foto</button>
     </div>
     <form id="addForm" class="form" novalidate>
-      <label>Nombre<input id="fName" class="field" maxlength="80" autocomplete="off" required></label>
+      <div>
+        <label for="fName">Nombre<span class="req">obligatorio</span></label>
+        <input id="fName" class="field" maxlength="80" autocomplete="off" required aria-describedby="fNameErr">
+        <p id="fNameErr" class="field-err" hidden>Ponle un nombre a la prenda (o toca una sugerencia).</p>
+        <div class="sugs" id="fSug" role="group" aria-label="Sugerencias de nombre"></div>
+      </div>
       <fieldset><legend>Categoría</legend><div class="chips" id="fCat"></div></fieldset>
       <fieldset id="fCorteSet"><legend>Corte</legend><div class="chips" id="fCorte"></div></fieldset>
       <label>Color<span class="color-line"><span id="fSwatch" class="swatch"></span><input id="fColor" class="field" maxlength="40" autocomplete="off" placeholder="blanco"></span></label>
@@ -313,14 +494,32 @@ img{display:block}
 
 <div class="sheet" id="sheetLooks" role="dialog" aria-modal="true" aria-labelledby="looksTitle" hidden>
   <div class="scrim" data-close></div>
-  <div class="panel">
-    <header class="panel-head"><h2 id="looksTitle">Looks</h2><button class="x" type="button" data-close aria-label="Cerrar">✕</button></header>
+  <div class="panel panel-wide">
+    <header class="panel-head"><h2 id="looksTitle">Lookbook</h2><button class="x" type="button" data-close aria-label="Cerrar">✕</button></header>
+    <section class="planner-wrap" aria-labelledby="planTitle">
+      <div class="planner-head"><h3 id="planTitle">Planificador semanal</h3><span class="muted">Toca un día y luego un look</span></div>
+      <div class="planner" id="planner" role="group" aria-labelledby="planTitle"></div>
+      <div class="plan-bar" id="planBar" role="status" hidden></div>
+    </section>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" data-tab="fav" aria-selected="true">Guardados</button>
       <button type="button" role="tab" data-tab="recent" aria-selected="false">Recientes</button>
     </div>
-    <div id="looksGrid" class="grid"></div>
+    <div class="chips occ-filter" id="occFilter" role="group" aria-label="Filtrar por ocasión"></div>
+    <div id="looksGrid" class="book"></div>
     <p id="looksEmpty" class="muted" hidden></p>
+  </div>
+</div>
+
+<div class="sheet" id="sheetCard" role="dialog" aria-modal="true" aria-labelledby="cardTitle" hidden>
+  <div class="scrim" data-close></div>
+  <div class="panel">
+    <header class="panel-head"><h2 id="cardTitle">Tarjeta del look</h2><button class="x" type="button" data-close aria-label="Cerrar">✕</button></header>
+    <div class="card-prev"><img id="cardImg" alt="Tarjeta vertical del look, lista para historias"></div>
+    <div class="actions">
+      <button id="cardShare" class="btn-line" type="button" hidden>Compartir</button>
+      <a id="cardDown" class="btn-dark" href="#" download="nuestro-armario-look.jpg">Descargar tarjeta</a>
+    </div>
   </div>
 </div>
 
@@ -340,16 +539,21 @@ img{display:block}
       <button class="btn-dark" id="meSave" type="button" disabled>Guardar foto</button>
       <button class="btn-line" id="meOut" type="button">Salir</button>
     </div>
-    <section class="engine" aria-labelledby="engineLabel">
+    <section class="engine" id="engineSection" aria-labelledby="engineLabel">
+      <p class="engine-label" id="genLabel">Al elegir prendas</p>
+      <div class="seg" id="genSeg" role="group" aria-labelledby="genLabel">
+        <button type="button" data-gen="auto" aria-pressed="true">Vestir al instante</button>
+        <button type="button" data-gen="manual" aria-pressed="false">Esperar a «Vestir»</button>
+      </div>
       <p class="engine-label" id="engineLabel">Probador</p>
       <div class="seg" id="engineSeg" role="group" aria-labelledby="engineLabel">
-        <button type="button" data-engine="auto" aria-pressed="true">IA gratis + respaldo</button>
-        <button type="button" data-engine="local" aria-pressed="false">Solo vista rápida</button>
+        <button type="button" data-engine="auto" aria-pressed="true">IA gratis + moodboard</button>
+        <button type="button" data-engine="local" aria-pressed="false">Solo moodboard</button>
       </div>
       <label class="token">Token de Hugging Face (opcional)
         <input id="hfToken" class="field" type="password" placeholder="hf_…" autocomplete="off" spellcheck="false">
       </label>
-      <p class="fine">Sin token, Hugging Face da 2 minutos de GPU al día; con el token de lectura de una cuenta gratis, 5. Se guarda solo en este navegador.</p>
+      <p class="fine">Sin token, Hugging Face da 2 minutos de GPU al día; con el token de lectura de una cuenta gratis, 5. Se guarda solo en este navegador. Si la cuota se acaba, verás el moodboard del look hasta que vuelva.</p>
     </section>
     <p class="fine" id="meInfo"></p>
   </div>
@@ -392,6 +596,10 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
 const aiPath = (p) => p.replace(/\.(png|jpe?g|webp)$/i, '') + '.ai.jpg';
 const catOf = (key) => CATS.find((c) => c.key === key);
+const MOOD_ORDER = ['top', 'dress', 'bottom', 'outerwear', 'shoes'];   // orden en que se nombran las prendas de un look
+const OCASIONES = [['universidad', 'Universidad'], ['cita', 'Cita'], ['casual', 'Casual'], ['frio', 'Frío']];
+const DIAS = [['lun', 'Lun', 'lunes'], ['mar', 'Mar', 'martes'], ['mie', 'Mié', 'miércoles'], ['jue', 'Jue', 'jueves'], ['vie', 'Vie', 'viernes'], ['sab', 'Sáb', 'sábado'], ['dom', 'Dom', 'domingo']];
+const ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>';
 
 function toast(msg, ms = 2600) {
   const t = $('#toast');
@@ -427,6 +635,13 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && Sheet.stack.length) Sheet.close(Sheet.stack.at(-1).id);
 });
+// Esqueletos «shimmer»: el brillo de cada miniatura se apaga cuando su imagen termina de cargar (o falla).
+for (const ev of ['load', 'error']) {
+  document.addEventListener(ev, (e) => {
+    const box = e.target instanceof HTMLImageElement ? e.target.parentElement : null;
+    if (box?.classList.contains('sk')) box.classList.replace('sk', 'sk-ok');
+  }, true);
+}
 
 /* ═══════════════════════ Imágenes (canvas) ═══════════════════════
    Todo lo que se sube pasa primero por un <canvas>: se decodifica (respetando
@@ -605,6 +820,76 @@ const Img = {
     const s = Math.abs(iw / ih - 0.75) < 0.09 ? Math.max(W / iw, H / ih) : Math.min(W / iw, H / ih);
     x.drawImage(img, (W - iw * s) / 2, (H - ih * s) / 2, iw * s, ih * s);
     return c;
+  },
+  /** Recorte sin IA (respaldo de «Quitar fondo automáticamente»): inunda el fondo desde los bordes de la
+      foto —liso o claro, aunque tenga luz y sombra suaves— y deja la prenda con el borde suavizado.
+      Funciona con fotos sobre pared, cama o piso lisos; con fondos recargados no adivina y avisa. */
+  cutPlain(src) {
+    const k = Math.min(1, 480 / Math.max(src.width, src.height));
+    const w = Math.max(8, Math.round(src.width * k)), h = Math.max(8, Math.round(src.height * k)), n = w * h;
+    const sm = Img.canvas(w, h), sx = sm.getContext('2d', { willReadFrequently: true });
+    sx.drawImage(src, 0, 0, w, h);
+    const d = sx.getImageData(0, 0, w, h).data;
+    const ring = [];
+    for (let x = 0; x < w; x++) ring.push(x, (h - 1) * w + x);
+    for (let y = 1; y < h - 1; y++) ring.push(y * w, y * w + w - 1);
+    // Color del fondo: mediana del borde, canal por canal; distancias con pesos de percepción.
+    const bg = [0, 1, 2].map((ch) => { const v = ring.map((i) => d[i * 4 + ch]).sort((a, b) => a - b); return v[v.length >> 1]; });
+    const dist = (r, g, b) => Math.sqrt((2 * r * r + 4 * g * g + 3 * b * b) / 9);
+    const far = (i) => dist(d[i * 4] - bg[0], d[i * 4 + 1] - bg[1], d[i * 4 + 2] - bg[2]);
+    const step = (i, j) => dist(d[i * 4] - d[j * 4], d[i * 4 + 1] - d[j * 4 + 1], d[i * 4 + 2] - d[j * 4 + 2]);
+    const spread = ring.map(far).sort((a, b) => a - b);
+    const p80 = spread[Math.floor(spread.length * 0.8)];
+    if (p80 > 48) throw new Error('El fondo de la foto no es liso.');
+    const T = Math.min(54, Math.max(16, p80 * 1.5 + 12));   // tolerancia según lo parejo que sea el fondo
+    const isBg = new Uint8Array(n), q = new Int32Array(n);
+    let qh = 0, qt = 0;
+    for (const i of ring) if (!isBg[i] && far(i) < T) { isBg[i] = 1; q[qt++] = i; }
+    const near4 = (i) => { const x = i % w; return [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i >= w ? i - w : -1, i + w < n ? i + w : -1]; };
+    while (qh < qt) {
+      const i = q[qh++];
+      for (const j of near4(i)) {
+        if (j < 0 || isBg[j]) continue;
+        const f = far(j);
+        // Es fondo si se parece al color del borde, o si sigue un degradado suave (luz sobre una pared clara).
+        if (f < T || (f < T * 2.2 && step(i, j) < 7)) { isBg[j] = 1; q[qt++] = j; }
+      }
+    }
+    // La prenda es la mancha más grande (y lo que se le compare); las motas sueltas se descartan.
+    const lab = new Int32Array(n).fill(-1), sizes = [];
+    for (let s = 0; s < n; s++) {
+      if (isBg[s] || lab[s] >= 0) continue;
+      const id = sizes.length;
+      let count = 0;
+      qh = qt = 0; q[qt++] = s; lab[s] = id;
+      while (qh < qt) {
+        const i = q[qh++];
+        count++;
+        for (const j of near4(i)) if (j >= 0 && !isBg[j] && lab[j] < 0) { lab[j] = id; q[qt++] = j; }
+      }
+      sizes.push(count);
+    }
+    const big = sizes.reduce((a, b) => Math.max(a, b), 0);
+    const keep = (i) => lab[i] >= 0 && sizes[lab[i]] >= big * 0.08;
+    let fg = 0;
+    for (let i = 0; i < n; i++) if (keep(i)) fg++;
+    if (!big || fg / n < 0.04 || fg / n > 0.94) throw new Error('No encontré la prenda en la foto.');
+    const mask = Img.canvas(w, h), mx = mask.getContext('2d'), md = mx.createImageData(w, h);
+    for (let i = 0; i < n; i++) {
+      if (!keep(i)) continue;
+      const edge = near4(i).some((j) => j >= 0 && !keep(j));
+      md.data[i * 4 + 3] = edge ? 150 : 255;   // borde a medias: sin halo del color del fondo
+    }
+    mx.putImageData(md, 0, 0);
+    const out = Img.canvas(src.width, src.height), ox = out.getContext('2d');
+    ox.imageSmoothingEnabled = true;
+    ox.imageSmoothingQuality = 'high';
+    ox.drawImage(mask, 0, 0, out.width, out.height);   // al ampliar la máscara, el borde queda suave (feathering)
+    ox.globalCompositeOperation = 'source-in';
+    ox.drawImage(src, 0, 0);
+    const t = Img.trim(out);
+    if (t.ratio < 0.03) throw new Error('No encontré la prenda en la foto.');
+    return Img.fit(t.canvas, 900);
   },
 };
 
@@ -1073,6 +1358,11 @@ const App = {
   current: null, wantKey: '', pinned: null,
 };
 const prefKey = (k) => `nuestro-armario.v3.${k}.${App.user?.id}`;
+/** Datos pequeños de cada usuario en este navegador: ocasiones de los looks y planificador semanal. */
+const Local = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(prefKey(k)) || 'null') ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(prefKey(k), JSON.stringify(v)); } catch {} },
+};
 function savePrefs() {
   try {
     localStorage.setItem(prefKey('sel'), JSON.stringify(App.sel));
@@ -1101,15 +1391,18 @@ function setGarments(list) {
 }
 const rowKey = (r, noShoes) => [r.avatar_url, r.top_id || '', r.bottom_id || '', r.dress_id || '', r.outerwear_id || '', noShoes ? '*' : r.shoes_id || ''].join('|');
 const selKey = (e, noShoes) => [App.profile?.avatar_url || '', e.top || '', e.bottom || '', e.dress || '', e.outerwear || '', noShoes ? '*' : e.shoes || ''].join('|');
+/* Los collages de la antigua «vista rápida» (modelo 'local') ya no se muestran ni sirven de caché:
+   siguen en la tabla, pero la app los ignora y la IA los reemplaza cuando viste esa combinación. */
+const usable = (r) => !!r && r.modelo !== 'local';
 function reindex() {
   App.index.clear();
   App.indexNoShoes.clear();
-  const rows = [...App.outfits].sort((a, b) => ((a.updated_at || '') < (b.updated_at || '') ? -1 : 1));
+  const rows = App.outfits.filter(usable).sort((a, b) => ((a.updated_at || '') < (b.updated_at || '') ? -1 : 1));
   for (const r of rows) {
     App.index.set(rowKey(r), r);
-    if (r.modelo !== 'local') App.indexNoShoes.set(rowKey(r, true), r);
+    App.indexNoShoes.set(rowKey(r, true), r);
   }
-  const n = App.outfits.filter((o) => o.is_favorite).length;
+  const n = App.outfits.filter((o) => o.is_favorite && usable(o)).length;
   $('#looksCount').hidden = !n;
   $('#looksCount').textContent = n;
 }
@@ -1266,25 +1559,18 @@ const Face = {
       return { canvas: gen, note: '' };
     }
   },
-  /** Altura (px, en una foto de H de alto) justo debajo del mentón, si la cara ya se ubicó antes. No carga el detector. */
-  chin(path, H) {
-    try {
-      const r = JSON.parse(localStorage.getItem(this.key(path)) || 'null');
-      return r?.ok ? (r.oy + r.y1 * Math.cos(r.angle)) * (H / r.H) : null;
-    } catch { return null; }
-  },
   why: (r) => (r.why === 'sin-cara'
     ? 'No ubiqué su cara en la foto base (debe verse de frente), así que esta vez quedó como la dibujó la IA.'
     : 'No pude cargar el detector de cara, así que esta vez quedó como la dibujó la IA. Revisa tu conexión.'),
 };
 
-/* ═════════════ Probador 100 % gratis: Hugging Face + vista local ═════════════
+/* ═════════════ Probador 100 % gratis: Hugging Face + moodboard ═════════════
    1) Busca la combinación en generated_outfits (caché) → al instante.
    2) Reutiliza pasos ya hechos (misma foto con el mismo jean, etc.).
    3) Llama a un Space gratuito de Hugging Face (GPU gratis con cuota diaria) paso a paso:
       vestido | abajo → arriba, y luego abrigo. Si falla o se acaba la cuota, prueba el siguiente.
-   4) Si ninguno responde, arma una vista rápida en el navegador con <canvas>.
-   Todo se convierte a JPEG en un canvas y se guarda en closet-media/<uid>/generated/. */
+   4) Si ninguno responde, no se dibuja nada encima de su foto: se muestra limpia, con el moodboard del look.
+   Todo lo que hace la IA se convierte a JPEG en un canvas y se guarda en closet-media/<uid>/generated/. */
 
 /* Leffa: «viton_hd» solo para tops; «dress_code» (entrenado con pantalones, faldas y vestidos)
    para el resto, porque respeta mucho mejor pantalones anchos, cargo y siluetas holgadas. */
@@ -1613,16 +1899,6 @@ const HF = {
     }
   },
 };
-/* Vista rápida sin IA: caja [x, y, ancho, alto] como fracción de la foto 3:4, y si la prenda se
-   cuelga del borde de arriba o se apoya en el de abajo. Tops, abrigos y vestidos arrancan en el
-   pecho/hombros (23 % desde arriba), no sobre la cara. */
-const LOCAL_BOX = {
-  top: [0.25, 0.23, 0.5, 0.3, 'arriba'],
-  outerwear: [0.21, 0.23, 0.58, 0.37, 'arriba'],
-  dress: [0.25, 0.23, 0.5, 0.62, 'arriba'],
-  bottom: [0.29, 0.46, 0.42, 0.44, 'arriba'],
-  shoes: [0.33, 0.9, 0.34, 0.08, 'abajo'],
-};
 const Tryon = {
   plan(sel) {
     const steps = [];
@@ -1659,6 +1935,8 @@ const Tryon = {
     if (/conexión|tardó|timeout|cerró|despertando|no publica|failed to fetch|load failed|network/i.test(m)) return 'La IA gratuita de Hugging Face no está disponible ahora.';
     return `La IA gratuita falló (${m.slice(0, 170)}).`;
   },
+  /** ¿Fue por la cuota diaria de GPU? («sin detalle»: /call no trae el motivo y casi siempre es la cuota.) */
+  quota(err) { return /unlogged|running out|runnning out|quota|exceeded|sin detalle/i.test(String(err?.message || err || '')); },
   /** Un paso de IA: prueba los Spaces en orden y devuelve la imagen como Blob. */
   async aiStep(human, garment, st, seed, status) {
     // Como File con nombre y tipo: Gradio las guarda como «persona.jpg» y «prenda.jpg».
@@ -1688,32 +1966,6 @@ const Tryon = {
     const img = await Img.decode(blob);
     try { return await Img.jpeg(Img.letterbox(img, 768, 1024), 0.92); } finally { img.close?.(); }
   },
-  /** Vista rápida local: pega las prendas recortadas sobre su foto (sin IA). */
-  async local(sel) {
-    const W = 768, H = 1024, c = Img.canvas(W, H), x = c.getContext('2d');
-    const av = await Img.decode(await App.cloud.blobOf(App.profile.avatar_url));
-    x.drawImage(av, 0, 0, W, H);
-    av.close?.();
-    const chin = Face.chin(App.profile.avatar_url, H);   // si ya se ubicó la cara en esta foto
-    for (const s of ['dress', 'bottom', 'top', 'outerwear', 'shoes'].filter((k) => sel[k])) {
-      const img = await Img.decode(await App.cloud.blobOf(sel[s].url_imagen));
-      const [iw, ih] = Img.size(img);
-      let [bx, by, bw, bh, hang] = LOCAL_BOX[s];
-      if (chin && (s === 'top' || s === 'outerwear' || s === 'dress')) by = Math.max(by, chin / H + 0.01);   // nunca sobre la cara
-      const k = Math.min((bw * W) / iw, (bh * H) / ih);
-      const dw = iw * k, dh = ih * k;
-      const dy = hang === 'abajo' ? (by + bh) * H - dh : by * H;
-      x.save();
-      x.shadowColor = 'rgba(0,0,0,.28)'; x.shadowBlur = 18; x.shadowOffsetY = 8;
-      x.drawImage(img, bx * W + (bw * W - dw) / 2, dy, dw, dh);
-      x.restore();
-      img.close?.();
-    }
-    x.fillStyle = 'rgba(255,255,255,.88)';
-    x.beginPath(); x.roundRect(18, H - 52, 196, 34, 17); x.fill();
-    x.fillStyle = '#211a1e'; x.font = '500 17px system-ui, sans-serif'; x.fillText('Vista rápida, sin IA', 32, H - 29);
-    return Img.jpeg(c, 0.9);
-  },
   async run(e, { force = false, status = () => {} } = {}) {
     const cloud = App.cloud, uid = cloud.uid, avatar = App.profile.avatar_url;
     const sel = {};
@@ -1721,7 +1973,7 @@ const Tryon = {
     const combo = await this.combo(avatar, sel);
     if (!force) {
       const hit = await cloud.findOutfit(combo);
-      if (hit) return { outfit: hit, more: [], cached: true };
+      if (usable(hit)) return { outfit: hit, more: [], cached: true };
     }
     const more = [];
     const steps = this.plan(sel);
@@ -1773,25 +2025,67 @@ const Tryon = {
           human = jpg;
         }
       } catch (err) {
-        console.warn('[Probador IA] se usa la vista local:', err);
-        aviso = `${this.reason(err)} Te muestro una vista rápida hecha en el navegador; toca ↻ Regenerate más tarde para intentarlo con IA.`;
+        // No se dibuja nada encima de su foto: el estudio la muestra limpia con el moodboard del look
+        // (si algún paso sí salió, queda en la caché para la próxima vez).
+        console.warn('[Probador IA] la IA no respondió; se muestra el moodboard:', err);
+        return { moodboard: this.quota(err) ? 'pausa' : 'error', why: this.reason(err), more };
       }
     }
-    status('Armando la vista rápida…');
-    const seed = 1 + Math.floor(Math.random() * 2147483646);
-    const blob = await this.local(sel);
-    const render = await sha256(['local', combo, seed].join('|'));
-    const path = `${uid}/generated/local-${render.slice(0, 32)}.jpg`;
-    await cloud.upload(path, blob, 'image/jpeg');
-    const outfit = await cloud.saveOutfit(this.row(avatar, sel, combo, render, path, 'local', seed));
-    return { outfit, more, cached: false, aviso };
+    // Modo «Solo moodboard» (sin IA) o solo zapatos, que la IA no dibuja.
+    return { moodboard: aiOn() ? 'zapatos' : 'off', more };
   },
+};
+
+/* ═════════════ Indicador de la barra: «IA lista» · «Cuota IA pausada» · IA apagada ═════════════
+   Si Hugging Face avisa que se acabó la cuota diaria de GPU, el punto pasa a ámbar por el resto de la
+   sesión (hasta que un look vuelva a salir con IA). Durante 15 minutos, los looks nuevos muestran el
+   moodboard al instante en vez de esperar a que la IA falle otra vez; ↻ Regenerate siempre lo intenta. */
+const AIState = {
+  KEY: 'nuestro-armario.v3.ia-pausa',
+  at: 0,
+  init() {
+    try { this.at = Number(sessionStorage.getItem(this.KEY)) || 0; } catch {}
+    this.render();
+  },
+  set(at) {
+    this.at = at;
+    try { at ? sessionStorage.setItem(this.KEY, String(at)) : sessionStorage.removeItem(this.KEY); } catch {}
+    this.render();
+  },
+  quota() { this.set(Date.now()); },
+  ok() { if (this.at) this.set(0); },
+  paused() { return !!this.at; },
+  skip() { return !!this.at && Date.now() - this.at < 15 * 60000; },
+  state() { return !aiOn() ? 'off' : this.at ? 'pausa' : 'ok'; },
+  render() {
+    const el = $('#aiStatus'), s = this.state();
+    el.dataset.state = s;
+    $('#aiText').textContent = { ok: 'IA lista', pausa: 'Cuota IA pausada', off: DEMO ? 'Demo · sin IA' : 'IA apagada' }[s];
+    el.title = {
+      ok: 'IA lista: los looks nuevos se visten con la IA gratis de Hugging Face. Toca para ver el probador.',
+      pausa: 'Hugging Face avisó que se acabó la cuota diaria de GPU. Mientras tanto verás el moodboard del look; ↻ Regenerate lo vuelve a intentar.',
+      off: 'El probador está en «Solo moodboard», sin IA. Toca para activarla en Su foto → Probador.',
+    }[s];
+  },
+  busy(on) { $('#aiStatus').toggleAttribute('data-busy', !!on && aiOn()); },
 };
 
 /* ═══════════════════════════ Estudio ═══════════════════════════ */
 const SUBS = ['Ajustando la caída de la tela', 'Cuidando cada pliegue', 'Midiendo hombros y cintura', 'Acomodando las capas', 'Casi lista'];
+// Aviso sutil al pie de la tarjeta «Moodboard del Look» y nota debajo del visor, según por qué no hay IA.
+const MOOD_NOTICE = {
+  pausa: 'Cuota diaria de IA en pausa',
+  error: 'IA no disponible ahora',
+  off: DEMO ? 'Modo demo, sin IA' : 'Modo sin IA',
+  zapatos: 'La IA no dibuja zapatos',
+};
+const MOOD_NOTE = {
+  pausa: 'La GPU gratis de Hugging Face está en pausa por hoy: aquí tienes el moodboard del look.',
+  off: DEMO ? 'Modo demo: sin las claves de Supabase no se usa IA.' : 'Modo sin IA: actívala en «Su foto → Probador» para vestirla.',
+  zapatos: 'La IA gratuita no dibuja zapatos: elige también una prenda de ropa.',
+};
 const Studio = {
-  token: 0,
+  token: 0, view: 0,
   layers: () => [$('#layerA'), $('#layerB')],
   async showUrl(url, path) {
     const my = ++this.token;
@@ -1826,10 +2120,40 @@ const Studio = {
     let u;
     try { u = await urlOf(row.url_resultado); } catch (e) { this.note(e.message, true); return; }
     if (!(await this.showUrl(u, row.url_resultado))) return;
-    const local = row.modelo === 'local';
-    this.badge(cached ? 'Al instante' : local ? 'Vista rápida' : 'Look nuevo');
-    this.note(aviso || (provisional ? 'La IA gratuita no dibuja zapatos: quedan guardados con el look.'
-      : local && aiOn() ? 'Vista rápida sin IA. Toca ↻ Regenerate para intentarlo con la IA gratis.' : ''));
+    this.badge(cached ? 'Al instante' : 'Look nuevo');
+    this.note(aviso || (provisional ? 'La IA gratuita no dibuja zapatos: quedan guardados con el look.' : ''));
+  },
+  /** Sin IA para este look: su foto base limpia y nítida + la tarjeta «Moodboard del Look». */
+  async showMoodboard(e, kind, why = '') {
+    const v = this.view;
+    App.current = { row: null, key: App.wantKey, mood: kind };
+    this.syncButtons();
+    const paths = SLOTS.map((s) => e[s] && App.byId.get(e[s])?.url_imagen).filter(Boolean);
+    await App.cloud.sign([App.profile.avatar_url, ...paths], { silent: true }).catch(() => {});
+    if (v !== this.view) return;
+    await this.showAvatar();
+    if (v !== this.view) return;
+    this.mood({ e, kind });
+    this.badge('Moodboard');
+    const retry = aiOn() && kind !== 'zapatos' ? { label: 'Intentar con IA', run: () => Look.update({ force: true }) } : null;
+    this.note(why || MOOD_NOTE[kind] || '', false, retry);
+  },
+  /** Tarjeta flotante con las miniaturas y los nombres de las prendas elegidas (null = ocultarla). */
+  mood(data) {
+    const box = $('#mood');
+    if (!data) { this.view++; box.hidden = true; box.innerHTML = ''; return; }
+    const items = MOOD_ORDER.map((s) => data.e[s] && App.byId.get(data.e[s])).filter(Boolean);
+    box.dataset.kind = data.kind;
+    box.classList.remove('min');
+    box.innerHTML = `
+      <button class="mood-head" type="button" aria-expanded="true" title="Mostrar u ocultar las prendas"><span class="mood-title">Moodboard del Look</span><span class="mood-count">${items.length === 1 ? '1 prenda' : `${items.length} prendas`}</span><span class="mood-chev" aria-hidden="true"></span></button>
+      <div class="mood-items">${items.map((g) => {
+        const u = App.cloud.url(g.url_imagen);
+        return `<figure class="mood-item"><span class="mood-pic${u ? ' sk' : ''}">${u ? `<img src="${esc(u)}" data-path="${esc(g.url_imagen)}" alt="">` : ''}</span><figcaption>${esc(g.nombre)}</figcaption></figure>`;
+      }).join('')}</div>
+      <p class="mood-foot"><i aria-hidden="true"></i><span>${MOOD_NOTICE[data.kind] || MOOD_NOTICE.error} • Vista previa de combinación</span></p>`;
+    box.hidden = false;
+    Media.bind(box);
   },
   async showAvatar() {
     try { await this.showUrl(await urlOf(App.profile.avatar_url), App.profile.avatar_url); } catch (e) { this.note(e.message, true); }
@@ -1865,10 +2189,12 @@ const Studio = {
     this.statusAt = Date.now();
     $('#loaderSub').textContent = text;
   },
+  /** Mientras la IA trabaja: foto desenfocada con brillo («shimmer») y una tarjeta con esqueletos. */
   loading(on) {
     const l = $('#loader');
     if (on === !l.hidden) return;
     l.hidden = !on;
+    $('#stage').classList.toggle('busy', on);
     clearInterval(this.li);
     if (!on) return;
     const t0 = Date.now();
@@ -1876,7 +2202,12 @@ const Studio = {
     this.statusAt = 0;
     $('#loaderSub').textContent = SUBS[0];
     $('#loaderTime').textContent = '';
-    $('#stage').style.setProperty('--seam-end', $('#stage').clientWidth + 'px');
+    const e = effective();
+    $('#loaderThumbs').innerHTML = MOOD_ORDER.map((s) => e[s] && App.byId.get(e[s])).filter(Boolean).map((g) => {
+      const u = App.cloud.url(g.url_imagen);
+      return `<span class="shim">${u ? `<img src="${esc(u)}" data-path="${esc(g.url_imagen)}" alt="">` : ''}</span>`;
+    }).join('');
+    Media.bind($('#loaderThumbs'));
     this.li = setInterval(() => {
       const s = Math.round((Date.now() - t0) / 1000);
       $('#loaderTime').textContent = s >= 3 ? `${s} s` : '';
@@ -1890,6 +2221,7 @@ const Studio = {
     const row = App.current?.row;
     const s = $('#btnSave');
     s.disabled = !row || busy;
+    s.title = row ? '' : 'Se guardan los looks que viste la IA';
     s.classList.toggle('saved', !!row?.is_favorite);
     s.textContent = row?.is_favorite ? '✓ Saved look' : '♡ Guardar';
     s.setAttribute('aria-pressed', row?.is_favorite ? 'true' : 'false');
@@ -1904,8 +2236,9 @@ const Studio = {
       img.hidden = false;
     }
     for (const b of document.querySelectorAll('#engineSeg [data-engine]')) b.setAttribute('aria-pressed', String(b.dataset.engine === App.engine));
+    for (const b of document.querySelectorAll('#genSeg [data-gen]')) b.setAttribute('aria-pressed', String((b.dataset.gen === 'auto') === App.auto));
     $('#hfToken').value = hfToken();
-    const how = aiOn() ? 'IA gratis de Hugging Face, con vista rápida si no responde' : 'vista rápida en el navegador, sin IA';
+    const how = aiOn() ? 'IA gratis de Hugging Face (si no responde, moodboard)' : 'solo moodboard, sin IA';
     $('#meInfo').textContent = `${App.user?.email || ''}. Probador: ${how}.`;
   },
   fit() {
@@ -1915,10 +2248,15 @@ const Studio = {
     const sw = Math.min(W, H * 0.75);
     s.style.width = sw + 'px';
     s.style.height = sw / 0.75 + 'px';
-    s.style.setProperty('--seam-end', sw + 'px');
   },
 };
 new ResizeObserver(() => Studio.fit()).observe($('#stageWrap'));
+$('#mood').addEventListener('click', (e) => {
+  const head = e.target.closest('.mood-head');
+  if (!head) return;
+  const min = $('#mood').classList.toggle('min');
+  head.setAttribute('aria-expanded', String(!min));
+});
 
 /* ═════════════ Generación: una a la vez, gana la última ═════════════ */
 const Gen = {
@@ -1931,6 +2269,7 @@ const Gen = {
   sync() {
     Studio.loading(!!App.profile?.avatar_url && this.busyFor(App.wantKey));
     Studio.syncButtons();
+    AIState.busy(!!this.running && !this.running.quiet);
   },
   async pump() {
     if (this.running || !this.queued) return this.sync();
@@ -1944,10 +2283,17 @@ const Gen = {
     try {
       const res = await Tryon.run(job.e, { force: job.force, status });
       for (const r of res.more || []) upsertOutfit(r);
-      upsertOutfit(res.outfit);
-      if (job.key === App.wantKey) {
-        App.pinned = null;
-        await Studio.showRow(res.outfit, { cached: res.cached, aviso: res.aviso });
+      if (res.moodboard) {
+        // La IA no pudo: nada se guarda; se muestra su foto con el moodboard del look.
+        if (res.moodboard === 'pausa') AIState.quota();
+        if (job.key === App.wantKey && !job.quiet) { App.pinned = null; await Studio.showMoodboard(job.e, res.moodboard, res.why); }
+      } else {
+        upsertOutfit(res.outfit);
+        if (!res.cached) AIState.ok();   // la IA respondió: el punto vuelve a verde
+        if (job.key === App.wantKey) {
+          App.pinned = null;
+          await Studio.showRow(res.outfit, { cached: res.cached, aviso: res.aviso });
+        }
       }
     } catch (err) {
       console.error('[Probador]', err);
@@ -1965,20 +2311,22 @@ const Gen = {
 
 const Look = {
   timer: 0, pendingKey: null,
-  update({ force = false } = {}) {
+  /** force: generar de nuevo aunque haya caché · now: vestir ya (sin espera ni «Vestir este look»), usando la caché. */
+  update({ force = false, now = false } = {}) {
     clearTimeout(this.timer);
     this.pendingKey = null;
     const e = effective();
     const key = selKey(e);
     App.wantKey = key;
     Studio.prompt(false);
+    Studio.mood(null);
     Studio.note('');
     if (!App.profile?.avatar_url) { App.current = null; Studio.empty(true); Gen.sync(); return; }
     Studio.empty(false);
     if (!drawable(e)) {
       App.current = { row: null, key };
       Studio.showAvatar();
-      Studio.note('Elige prendas abajo para vestirla.');
+      Studio.note('Elige prendas abajo para vestirla, o toca Auto para la ruleta.');
       Gen.sync();
       return;
     }
@@ -1989,23 +2337,27 @@ const Look = {
         const alt = App.indexNoShoes.get(selKey(e, true));
         if (alt) { Studio.showRow(alt, { cached: true, provisional: true }); Gen.request(e, false, { quiet: true }); Gen.sync(); return; }
       }
-      if (!App.auto) { App.current = { row: null, key }; Studio.prompt(true); Gen.sync(); return; }
     }
+    // Sin IA, solo zapatos o cuota agotada hace un rato: moodboard al instante, sin esperar a Hugging Face.
+    const mood = !aiOn() ? 'off' : !(e.top || e.bottom || e.dress || e.outerwear) ? 'zapatos' : !force && AIState.skip() ? 'pausa' : '';
+    if (mood) { Studio.showMoodboard(e, mood); Gen.sync(); return; }
+    if (!force && !now && !App.auto) { App.current = { row: null, key }; Studio.prompt(true); Gen.sync(); return; }
     App.current = { row: null, key };
     this.pendingKey = key;
     Gen.sync();
-    this.timer = setTimeout(() => { this.pendingKey = null; Gen.request(e, force); }, force ? 0 : 900);
+    this.timer = setTimeout(() => { this.pendingKey = null; Gen.request(e, force); }, force || now ? 0 : 900);
   },
 };
 
 /* ═══════════════════════ Carruseles del clóset ═══════════════════════ */
+const fitsClima = (g) => App.clima === 'todo' || g.clima === App.clima || g.clima === 'todo';
 const Rails = {
   render() {
     const root = $('#rails');
     root.innerHTML = '';
     for (const c of CATS) {
       const all = App.garments.filter((g) => g.categoria === c.key);
-      const shown = all.filter((g) => App.clima === 'todo' || g.clima === App.clima || g.clima === 'todo' || App.sel[c.slot] === g.id);
+      const shown = all.filter((g) => fitsClima(g) || App.sel[c.slot] === g.id);
       const hidden = !!App.hidden[c.key];
       const sec = document.createElement('section');
       sec.className = 'rail' + (hidden ? ' is-hidden' : '');
@@ -2027,13 +2379,16 @@ const Rails = {
     }
     Media.bind(root);
   },
+  /** Tarjeta de prenda + botón visible ✎ para editarla (renombrar, clima, corte) o eliminarla. */
   card(g, on) {
     const u = App.cloud.url(g.url_imagen);
-    return `<button class="card" type="button" data-id="${g.id}" aria-pressed="${on}" aria-label="${esc(g.nombre)}">
-      ${u ? `<img src="${esc(u)}" data-path="${esc(g.url_imagen)}" alt="" loading="lazy" draggable="false">` : '<span class="ph ph-fail" role="img" aria-label="Imagen no disponible"></span>'}
-      <span class="nm">${esc(g.nombre)}</span>
-      <span class="edit" data-edit="${g.id}" aria-hidden="true">⋯</span>
-    </button>`;
+    const pic = u
+      ? `<span class="pic sk"><img src="${esc(u)}" data-path="${esc(g.url_imagen)}" alt="" loading="lazy" draggable="false"></span>`
+      : '<span class="pic"><span class="ph ph-fail" role="img" aria-label="Imagen no disponible"></span></span>';
+    return `<div class="item">
+      <button class="card" type="button" data-id="${g.id}" aria-pressed="${on}" aria-label="${esc(g.nombre)}">${pic}<span class="nm">${esc(g.nombre)}</span></button>
+      <button class="card-edit" type="button" data-edit="${g.id}" aria-label="Editar o eliminar «${esc(g.nombre)}»" title="Editar o eliminar">${ICON_EDIT}</button>
+    </div>`;
   },
   sync() {
     for (const el of document.querySelectorAll('.card[data-id]')) {
@@ -2067,17 +2422,130 @@ function renderClimate() {
 }
 $('#climate').addEventListener('click', (e) => {
   const b = e.target.closest('[data-clima]');
-  if (!b) return;
+  if (!b || Roulette.busy) return;
   App.clima = b.dataset.clima;
   savePrefs();
   renderClimate();
   Rails.render();
 });
 
+/* ═════════════ Ruleta estilo «Clueless»: el botón Auto ═════════════
+   Los carruseles visibles giran ~1,2 s, cada vez más despacio, y se detienen en una combinación
+   coherente con el clima activo: top + bottom, o un vestido; abrigo si hace frío o llueve (a veces si
+   está templado) y zapatos si hay. Luego se viste el look (o sale de la caché si ya existe). */
+const Roulette = {
+  busy: false,
+  pool(c) { return App.hidden[c.key] ? [] : App.garments.filter((g) => g.categoria === c.key && fitsClima(g)); },
+  any: (list) => (list.length ? list[Math.floor(Math.random() * list.length)] : null),
+  choose() {
+    const P = Object.fromEntries(CATS.map((c) => [c.slot, this.pool(c)]));
+    const pair = P.top.length > 0 && P.bottom.length > 0, dress = P.dress.length > 0;
+    if (!pair && !dress && !P.top.length && !P.bottom.length) return null;
+    const now = effective();
+    const same = (o) => CATS.every((c) => App.hidden[c.key] || (o[c.slot]?.id ?? null) === (now[c.slot] ?? null));
+    const cold = App.clima === 'frio' || App.clima === 'lluvia';
+    let pick = null;
+    for (let t = 0; t < 8; t++) {   // evita repetir el look que ya está puesto
+      const o = {};
+      if (dress && (!pair || Math.random() < 0.3)) o.dress = this.any(P.dress);
+      else { o.top = this.any(P.top); o.bottom = this.any(P.bottom); }
+      if (P.outerwear.length && (cold || (App.clima === 'templado' && Math.random() < 0.4))) o.outerwear = this.any(P.outerwear);
+      if (P.shoes.length) o.shoes = this.any(P.shoes);
+      pick = o;
+      if (!same(o)) break;
+    }
+    return pick;
+  },
+  async spin() {
+    if (this.busy) return;
+    const pick = this.choose();
+    if (!pick) {
+      const filtro = CLIMAS.find(([k]) => k === App.clima)?.[1] || '';
+      toast(App.clima === 'todo' ? 'Agrega tops, bottoms o vestidos al clóset para usar la ruleta.' : `No hay tops, bottoms ni vestidos para «${filtro}». Cambia el filtro de clima o agrega prendas.`, 3800);
+      return;
+    }
+    this.busy = true;
+    const btn = $('#btnAuto');
+    btn.setAttribute('aria-busy', 'true');
+    Studio.note('Girando la ruleta…');
+    try {
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) await this.animate(pick);
+    } catch (err) { console.warn('[Ruleta]', err); }
+    for (const c of CATS) if (!App.hidden[c.key]) App.sel[c.slot] = pick[c.slot]?.id ?? null;
+    App.pinned = null;
+    savePrefs();
+    Rails.sync();
+    this.busy = false;
+    btn.removeAttribute('aria-busy');
+    Look.update({ now: true });   // y a vestirla
+  },
+  /** Cada carrusel resalta tarjetas cada vez más despacio hasta caer en la elegida (o en ninguna). */
+  animate(pick) {
+    const reels = [];
+    let order = 0;
+    for (const c of CATS) {
+      if (App.hidden[c.key]) continue;
+      const track = document.querySelector(`.rail[data-cat="${c.key}"] .track`);
+      const cards = track ? [...track.querySelectorAll('.card[data-id]')] : [];
+      if (!cards.length) continue;
+      const end = pick[c.slot] ? cards.findIndex((el) => el.dataset.id === pick[c.slot].id) : -1;
+      const dur = 820 + order++ * 100;   // se detienen escalonados, de arriba abajo (~0,8–1,2 s)
+      const times = [];
+      for (let t = 0, gap = 38; t < dur; gap *= 1.16) times.push((t += gap));   // cada vez más despacio
+      const fit = dur / times.at(-1);
+      for (let i = 0; i < times.length; i++) times[i] *= fit;
+      const n = cards.length, land = end >= 0 ? end : Math.floor(Math.random() * n);
+      reels.push({ track, cards, end, times, start: (((land - (times.length - 1)) % n) + n) % n, k: -1, goal: track.scrollLeft, snap: track.style.scrollSnapType });
+      track.style.scrollSnapType = 'none';
+      for (const el of cards) el.setAttribute('aria-pressed', 'false');
+    }
+    if (!reels.length) return Promise.resolve();
+    const centerOf = (track, el) => {
+      const a = track.getBoundingClientRect(), b = el.getBoundingClientRect();
+      const max = track.scrollWidth - track.clientWidth;
+      return Math.max(0, Math.min(max, track.scrollLeft + (b.left + b.width / 2) - (a.left + a.width / 2)));
+    };
+    const limit = Math.max(...reels.map((r) => r.times.at(-1))) + 700;
+    return new Promise((done) => {
+      const t0 = performance.now();
+      const frame = (now) => {
+        const t = now - t0;
+        let moving = false;
+        for (const r of reels) {
+          let k = r.k;
+          while (k + 1 < r.times.length && r.times[k + 1] <= t) k++;
+          if (k !== r.k) {
+            if (r.k >= 0) r.cards[(r.start + r.k) % r.cards.length].classList.remove('spin');
+            r.k = k;
+            const el = r.cards[(r.start + k) % r.cards.length];
+            el.classList.add('spin');
+            r.goal = centerOf(r.track, el);
+          }
+          const dx = r.goal - r.track.scrollLeft;
+          if (Math.abs(dx) > 2) { r.track.scrollLeft += Math.abs(dx) > 3 ? dx * 0.35 : Math.sign(dx); moving = true; } else if (dx) r.track.scrollLeft = r.goal;
+          if (r.k < r.times.length - 1) moving = true;
+          else if (!r.done) {   // este carrusel ya se detuvo
+            r.done = true;
+            const el = r.cards[(r.start + r.k) % r.cards.length];
+            el.classList.remove('spin');
+            if (r.end >= 0) { el.setAttribute('aria-pressed', 'true'); el.classList.add('landed'); setTimeout(() => el.classList.remove('landed'), 600); }
+          }
+        }
+        if (moving && t < limit) requestAnimationFrame(frame);
+        else {
+          for (const r of reels) { r.track.style.scrollSnapType = r.snap; for (const el of r.cards) el.classList.remove('spin'); }
+          done();
+        }
+      };
+      requestAnimationFrame(frame);
+    });
+  },
+};
+
 let press = null, swallowClick = false;
 $('#rails').addEventListener('pointerdown', (e) => {
   const card = e.target.closest('.card[data-id]');
-  if (!card || e.button > 0) return;
+  if (!card || e.button > 0 || Roulette.busy) return;
   press = { id: card.dataset.id, x: e.clientX, y: e.clientY, t: setTimeout(() => { swallowClick = true; press = null; AddSheet.edit(App.byId.get(card.dataset.id)); }, 550) };
 });
 const cancelPress = () => { if (press) { clearTimeout(press.t); press = null; } };
@@ -2096,8 +2564,9 @@ $('#rails').addEventListener('keydown', (e) => {
 });
 $('#rails').addEventListener('click', (e) => {
   if (swallowClick) { swallowClick = false; return; }
+  if (Roulette.busy) return;
   const edit = e.target.closest('[data-edit]');
-  if (edit) { e.stopPropagation(); AddSheet.edit(App.byId.get(edit.dataset.edit)); return; }
+  if (edit) { AddSheet.edit(App.byId.get(edit.dataset.edit)); return; }
   const add = e.target.closest('[data-add]');
   if (add) { AddSheet.open(add.dataset.add); return; }
   const hide = e.target.closest('[data-hide]');
@@ -2115,30 +2584,91 @@ $('#rails').addEventListener('click', (e) => {
 });
 
 /* ═══════════════════ Añadir / editar prendas ═══════════════════ */
+/* Nombre real de la prenda: sugerencias con el tipo, el color detectado y el corte («Suéter crema»,
+   «Cargo azul ancho»…), con la concordancia del español. Un buen nombre también ayuda a la IA:
+   de él sale la descripción en inglés que recibe IDM-VTON. */
+const NAME_WORDS = {
+  tops: [['Camiseta', 'f'], ['Blusa', 'f'], ['Suéter', 'm'], ['Camisa', 'f'], ['Top', 'm'], ['Hoodie', 'm']],
+  bottoms: [['Jean', 'm'], ['Cargo', 'm'], ['Pantalón', 'm'], ['Falda', 'f'], ['Short', 'm']],
+  dresses: [['Vestido', 'm'], ['Enterizo', 'm'], ['Overol', 'm']],
+  outerwear: [['Chaqueta', 'f'], ['Blazer', 'm'], ['Abrigo', 'm'], ['Cárdigan', 'm'], ['Gabardina', 'f']],
+  shoes: [['Tenis', 'mp'], ['Botines', 'mp'], ['Botas', 'fp'], ['Sandalias', 'fp'], ['Tacones', 'mp']],
+};
+const NAME_EXAMPLE = { tops: 'Suéter crema', bottoms: 'Cargo azul ancho', dresses: 'Vestido negro', outerwear: 'Chaqueta jean', shoes: 'Tenis blancos' };
+const GENDERED = new Set(['blanco', 'negro', 'rojo', 'rosado', 'amarillo', 'morado', 'dorado', 'plateado', 'ancho', 'ajustado']);
+const PLURAL = { gris: 'grises', azul: 'azules', verde: 'verdes', celeste: 'celestes', marrón: 'marrones' };
+/** Adjetivo concordado con el sustantivo (g: 'm' | 'f' | 'mp' | 'fp'). Los de varias palabras no cambian. */
+function agree(word, g) {
+  const w = String(word || '').trim().toLowerCase();
+  if (!w || w.includes(' ')) return w;
+  const fem = g[0] === 'f', plural = g.length > 1;
+  if (GENDERED.has(w)) return (fem ? w.slice(0, -1) + 'a' : w) + (plural ? 's' : '');
+  return plural ? PLURAL[w] || w : w;
+}
+function nameIdeas(cat, color, corte) {
+  const fit = corte === 'ancho' ? (cat === 'bottoms' ? 'ancho' : 'oversize') : corte === 'ajustado' ? 'ajustado' : '';
+  const out = [];
+  for (const [noun, g] of NAME_WORDS[cat] || []) {
+    const c = agree(color, g);
+    const words = [noun, c && !noun.toLowerCase().includes(c) ? c : '', fit === 'oversize' ? fit : agree(fit, g)];
+    const n = words.filter(Boolean).join(' ');
+    if (!out.includes(n)) out.push(n);
+  }
+  return out.slice(0, 5);
+}
+
 const AddSheet = {
-  editing: null, cat: 'tops', clima: 'todo', corte: 'regular', mode: 'cut', cut: null, orig: null, origAlpha: false, busy: false, colorTouched: false, confirmDel: false,
+  editing: null, cat: 'tops', clima: 'todo', corte: 'regular', mode: 'orig', cut: null, orig: null, origAlpha: false, busy: false, colorTouched: false, confirmDel: false,
   pick: 0, cutting: null,   // foto vigente y su recorte en curso (si eligen otra, el anterior se descarta)
   chips() {
     $('#fCat').innerHTML = CATS.map((c) => `<button type="button" data-cat="${c.key}" aria-pressed="${this.cat === c.key}">${c.one}</button>`).join('');
     $('#fCorte').innerHTML = CORTES.map(([k, l]) => `<button type="button" data-corte="${k}" aria-pressed="${this.corte === k}">${l}</button>`).join('');
     $('#fCorteSet').hidden = this.cat === 'shoes';   // a los zapatos no se les elige corte
     $('#fClima').innerHTML = CLIMAS.map(([k, l]) => `<button type="button" data-clima="${k}" aria-pressed="${this.clima === k}">${l}</button>`).join('');
+    $('#fName').placeholder = `Ej.: ${NAME_EXAMPLE[this.cat] || 'Suéter crema'}`;
+    this.suggest();
+  },
+  suggest() {
+    const ideas = nameIdeas(this.cat, $('#fColor').value, this.cat === 'shoes' ? 'regular' : this.corte);
+    const now = $('#fName').value.trim().toLowerCase();
+    $('#fSug').innerHTML = ideas.map((n) => `<button type="button" data-sug="${esc(n)}" aria-pressed="${n.toLowerCase() === now}">${esc(n)}</button>`).join('');
+  },
+  nameError(on) {
+    const f = $('#fName');
+    $('#fNameErr').hidden = !on;
+    f.setAttribute('aria-invalid', String(on));
+    if (!on) return;
+    f.classList.remove('shake');
+    void f.offsetWidth;   // reinicia la animación
+    f.classList.add('shake');
+    f.focus();
   },
   reset() {
-    this.cut = this.orig = null; this.origAlpha = false; this.mode = 'cut'; this.busy = false; this.colorTouched = false; this.confirmDel = false;
+    this.cut = this.orig = null; this.origAlpha = false; this.mode = 'orig'; this.busy = false; this.colorTouched = false; this.confirmDel = false; this.hex = null;
     this.pick++; this.cutting = null;
     Media.unwatch($('#addImg'));
     $('#addImg').hidden = true; $('#addImg').removeAttribute('src');
     $('#addMsg').hidden = true;
-    $('#addPreview').classList.remove('checker');
-    $('#addWork').hidden = true; $('#addMode').hidden = true;
+    $('#addPreview').classList.remove('checker', 'has-img');
+    this.work(null);
     $('#fName').value = ''; $('#fColor').value = ''; $('#fSwatch').style.background = 'transparent';
+    this.nameError(false);
     $('#addDelete').hidden = true; $('#addDelete').textContent = 'Eliminar prenda';
     $('#addSave').disabled = false;
+    this.tools();
+  },
+  /** Botones bajo la vista previa: «Quitar fondo automáticamente», Sin fondo / Original y «Cambiar foto». */
+  tools() {
+    const has = !!this.orig && !this.editing;
+    $('#addTools').hidden = !has;
+    $('#addBg').hidden = !has || !!this.cut || this.origAlpha;
+    $('#addBg').disabled = !!this.cutting;
+    $('#addMode').hidden = !this.cut;
+    for (const b of $('#addMode').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.mode === this.mode));
   },
   open(cat) {
-    this.reset();
     this.editing = null;
+    this.reset();
     this.cat = cat || 'tops';
     this.clima = 'todo';
     this.corte = 'regular';
@@ -2151,14 +2681,13 @@ const AddSheet = {
   },
   async edit(g) {
     if (!g) return;
-    this.reset();
     this.editing = g;
+    this.reset();
     this.cat = g.categoria;
     this.clima = g.clima || 'todo';
     this.corte = g.corte || 'regular';
     $('#addTitle').textContent = 'Editar prenda';
     $('#addPick').hidden = true;
-    $('#addPreview').classList.remove('checker');
     $('#fName').value = g.nombre;
     $('#fColor').value = g.color || '';
     $('#fSwatch').style.background = g.color_hex || 'transparent';
@@ -2173,6 +2702,7 @@ const AddSheet = {
     img.hidden = !u;
     $('#addMsg').hidden = !!u;
     $('#addPreview').classList.toggle('checker', !!u && g.recortada !== false);
+    $('#addPreview').classList.toggle('has-img', !!u);
     if (u) { Media.watch(img, g.url_imagen); img.src = u; }
   },
   work(text, pct) {
@@ -2189,19 +2719,21 @@ const AddSheet = {
     $('#addImg').hidden = false;
     $('#addMsg').hidden = true;
     $('#addPreview').classList.toggle('checker', transparent);
-    $('#addMode').hidden = !this.cut;
-    for (const b of $('#addMode').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.mode === this.mode));
+    $('#addPreview').classList.add('has-img');
     if (!this.colorTouched) {
       const d = cut ? Img.dominant(this.cut) : Img.dominant(this.orig, !this.origAlpha);
       $('#fColor').value = d.name;
       $('#fSwatch').style.background = d.hex;
       this.hex = d.hex;
     }
+    this.tools();
+    this.suggest();
   },
   /** Foto de la cámara o de la galería: se ve al instante y «Guardar» queda habilitado de una vez. */
   async onFile(file) {
     if (!file) return;   // cerraron la cámara o la galería sin elegir: el modal sigue abierto
     const pick = ++this.pick;
+    this.cutting = null;
     this.busy = true;
     $('#addSave').disabled = true;
     try {
@@ -2212,21 +2744,17 @@ const AddSheet = {
       this.cut = null;
       this.mode = 'orig';
       $('#addPick').hidden = true;
-      if (!$('#fName').value) $('#fName').value = this.cat === 'shoes' ? 'Zapatos nuevos' : `${catOf(this.cat).one} nuevo`;
+      this.work(null);
       if (this.origAlpha) {
-        // PNG/WebP que ya viene sin fondo: se usa tal cual, sin pasar por el recortador.
+        // PNG/WebP que ya viene sin fondo: se usa tal cual.
         const t = Img.trim(this.orig);
         if (t.ratio > 0.03) {
           this.cut = Img.fit(t.canvas, 900);
           this.mode = 'cut';
-          this.show();
           toast('La imagen ya venía sin fondo: se usa tal cual.');
-          return;
         }
       }
       this.show();
-      // El fondo se quita en segundo plano; si tocan «Guardar» antes, el guardado espera el recorte.
-      this.cutting = this.cutout(pick).finally(() => { if (pick === this.pick) this.cutting = null; });
     } catch (err) {
       if (pick !== this.pick) return;
       toast(err.message);
@@ -2235,39 +2763,62 @@ const AddSheet = {
       if (pick === this.pick) {
         this.busy = false;
         $('#addSave').disabled = !this.orig;
+        this.tools();
       }
     }
   },
-  async cutout(pick) {
-    this.work('Preparando el recorte…', 2);
-    try {
-      const { removeBackground } = await import(CDN.bg);
-      const out = await removeBackground(await Img.jpeg(this.orig, 0.92), {
-        model: BG_MODEL,
-        output: { format: 'image/png' },
-        progress: (key, cur, total) => {
-          if (pick !== this.pick) return;
-          const pct = total ? Math.round((cur / total) * 100) : 0;
-          this.work(key.startsWith('fetch') ? `Descargando el recortador (solo la primera vez): ${pct}%` : `Quitando el fondo… ${pct}%`, pct);
-        },
-      });
+  /** «Quitar fondo automáticamente»: primero el recortador con IA (@imgly, se descarga solo al pedirlo);
+      si no carga o falla, el recorte del navegador para fondos lisos o claros (Img.cutPlain). */
+  removeBg() {
+    if (!this.orig || this.cutting || this.editing) return this.cutting;
+    const pick = this.pick;
+    const run = async () => {
+      let cut = null, how = 'ia';
+      try { cut = await this.cutAI(pick); } catch (err) {
+        if (pick !== this.pick) return;
+        console.warn('[Recorte] el recortador con IA no está disponible; se usa el del navegador:', err);
+        how = 'canvas';
+        this.work('Quitando el fondo en el navegador…', 85);
+        await sleep(30);
+        try { cut = Img.cutPlain(this.orig); } catch (e2) { console.warn('[Recorte] sin resultado:', e2); }
+      }
       if (pick !== this.pick) return;
-      const t = Img.trim(Img.fit(await Img.decode(out), 1024));
-      if (t.ratio < 0.03) throw new Error('vacío');
-      this.cut = Img.fit(t.canvas, 900);
-      this.mode = 'cut';
-    } catch (err) {
-      if (pick !== this.pick) return;
-      console.warn('[recorte]', err);
-      toast('No pude quitar el fondo: se guardará la foto original.');
-    }
-    this.work(null);
-    this.show();
+      this.work(null);
+      if (cut) {
+        this.cut = cut;
+        this.mode = 'cut';
+        this.show();
+        toast(how === 'canvas' ? 'Fondo quitado con el recorte rápido del navegador. Revisa los bordes.' : 'Listo: la prenda quedó sin fondo.');
+      } else toast('No pude quitar el fondo de esta foto (funciona mejor sobre una pared o cama lisa). Se guardará la original.', 4800);
+    };
+    this.cutting = run().finally(() => { if (pick === this.pick) { this.cutting = null; this.tools(); } });
+    this.tools();
+    return this.cutting;
+  },
+  async cutAI(pick) {
+    this.work('Preparando el recortador…', 2);
+    const mod = await Promise.race([import(CDN.bg), sleep(25000).then(() => null)]);
+    if (!mod?.removeBackground) throw new Error('El recortador con IA no cargó.');
+    const { removeBackground } = mod;
+    const out = await removeBackground(await Img.jpeg(this.orig, 0.92), {
+      model: BG_MODEL,
+      output: { format: 'image/png' },
+      progress: (key, cur, total) => {
+        if (pick !== this.pick) return;
+        const pct = total ? Math.round((cur / total) * 100) : 0;
+        this.work(key.startsWith('fetch') ? `Descargando el recortador (solo la primera vez): ${pct}%` : `Quitando el fondo… ${pct}%`, pct);
+      },
+    });
+    const img = await Img.decode(out);
+    let t;
+    try { t = Img.trim(Img.fit(img, 1024)); } finally { img.close?.(); }
+    if (t.ratio < 0.03) throw new Error('El recortador no encontró la prenda.');
+    return Img.fit(t.canvas, 900);
   },
   async save() {
     if (this.busy) return;
     const nombre = $('#fName').value.trim();
-    if (!nombre) { $('#fName').focus(); toast('Ponle un nombre a la prenda.'); return; }
+    if (!nombre) { this.nameError(true); return; }
     const color = $('#fColor').value.trim() || null;
     const corte = this.cat === 'shoes' ? 'regular' : this.corte;
     const meta = { categoria: this.cat, nombre, color, color_hex: this.colorTouched ? null : this.hex || null, clima: this.clima, corte };
@@ -2343,6 +2894,8 @@ $('#addPick').addEventListener('click', (e) => {
   input.click();
 });
 for (const id of ['#fileGarment', '#fileGarmentCam']) $(id).addEventListener('change', (e) => AddSheet.onFile(e.target.files[0]));
+$('#addBg').onclick = () => AddSheet.removeBg();
+$('#addRepick').onclick = () => { $('#addPick').hidden = !$('#addPick').hidden; };
 $('#addMode').addEventListener('click', (e) => {
   const b = e.target.closest('[data-mode]');
   if (!b || !AddSheet.cut) return;
@@ -2367,45 +2920,124 @@ $('#fCorte').addEventListener('click', (e) => {
   AddSheet.corte = b.dataset.corte;
   AddSheet.chips();
 });
-$('#fColor').addEventListener('input', () => { AddSheet.colorTouched = true; $('#fSwatch').style.background = 'transparent'; });
+$('#fSug').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-sug]');
+  if (!b) return;
+  $('#fName').value = b.dataset.sug;
+  AddSheet.nameError(false);
+  AddSheet.suggest();
+});
+$('#fName').addEventListener('input', () => { if ($('#fName').value.trim()) AddSheet.nameError(false); AddSheet.suggest(); });
+$('#fColor').addEventListener('input', () => { AddSheet.colorTouched = true; $('#fSwatch').style.background = 'transparent'; AddSheet.suggest(); });
 $('#addForm').addEventListener('submit', (e) => { e.preventDefault(); AddSheet.save(); });
 $('#addDelete').onclick = () => AddSheet.remove();
 
-/* ═══════════════════════ Looks guardados ═══════════════════════ */
+/* ═══════════════ Lookbook: galería tipo revista + planificador semanal ═══════════════
+   Cada look guardado es una polaroid: la imagen grande, las miniaturas de sus prendas, una etiqueta de
+   ocasión opcional, «Probar de nuevo» y «Descargar tarjeta». Arriba, la semana (Lun–Dom): se toca un
+   día y luego un look. Ocasiones y semana se guardan en este navegador (localStorage), por usuario. */
+const piecesOfRow = (o) => MOOD_ORDER.map((s) => App.byId.get(o[s + '_id'])).filter(Boolean);
+const hoy = () => DIAS[(new Date().getDay() + 6) % 7][0];
 const Looks = {
-  tab: 'fav',
-  open() { Sheet.open('sheetLooks'); this.render(); },
+  tab: 'fav', occ: '', day: null,
+  open() { this.day = null; Sheet.open('sheetLooks'); this.render(); },
+  occs() { return Local.get('ocasion', {}); },
+  week() { return Local.get('semana', {}); },
+  setOcc(id, v) {
+    const m = this.occs();
+    if (v) m[id] = v; else delete m[id];
+    Local.set('ocasion', m);
+  },
+  setDay(day, id) {
+    const w = this.week();
+    if (id) w[day] = id; else delete w[day];
+    Local.set('semana', w);
+  },
+  find(id) { return App.outfits.find((o) => o.id === id && usable(o)) || null; },
   rows() {
     const by = (k) => (a, b) => ((a[k] || '') < (b[k] || '') ? 1 : -1);
-    if (this.tab === 'fav') return App.outfits.filter((o) => o.is_favorite).sort(by('updated_at'));
-    const seen = new Set();
-    return [...App.outfits].sort(by('created_at')).filter((o) => !seen.has(o.url_resultado) && seen.add(o.url_resultado)).slice(0, 40);
+    const all = App.outfits.filter(usable);
+    let rows;
+    if (this.tab === 'fav') rows = all.filter((o) => o.is_favorite).sort(by('updated_at'));
+    else {
+      const seen = new Set();
+      rows = all.sort(by('created_at')).filter((o) => !seen.has(o.url_resultado) && seen.add(o.url_resultado)).slice(0, 40);
+    }
+    if (this.occ) { const occ = this.occs(); rows = rows.filter((o) => occ[o.id] === this.occ); }
+    return rows;
   },
-  caption(o) {
-    return SLOTS.map((s) => App.byId.get(o[s + '_id'])?.nombre).filter(Boolean).join(', ') || 'Look';
-  },
+  caption(o) { return piecesOfRow(o).map((g) => g.nombre).join(' · ') || 'Look'; },
   async render() {
     for (const b of document.querySelectorAll('#sheetLooks [data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === this.tab));
+    $('#occFilter').innerHTML = [['', 'Todas'], ...OCASIONES].map(([k, l]) => `<button type="button" data-occf="${k}" aria-pressed="${this.occ === k}">${l}</button>`).join('');
     const rows = this.rows();
+    const w = this.week();
+    const planned = Object.values(w).map((id) => this.find(id)).filter(Boolean);
+    const paths = [...rows, ...planned].flatMap((o) => [o.url_resultado, ...piecesOfRow(o).map((g) => g.url_imagen)]);
+    await App.cloud.sign(paths).catch(() => {});
+    this.renderPlanner();
     const grid = $('#looksGrid'), empty = $('#looksEmpty');
     empty.hidden = !!rows.length;
-    empty.textContent = this.tab === 'fav' ? 'Aún no hay looks guardados. Toca ♡ Guardar debajo de un look que te guste.' : 'Aquí aparecerán los looks que genere la IA.';
-    grid.innerHTML = '';
-    if (!rows.length) return;
-    await App.cloud.sign(rows.map((r) => r.url_resultado)).catch(() => {});
-    grid.innerHTML = rows.map((o) => {
-      const u = App.cloud.url(o.url_resultado);
-      const pic = u ? `<img src="${esc(u)}" data-path="${esc(o.url_resultado)}" alt="" loading="lazy">` : '<span class="ph ph-fail" role="img" aria-label="Imagen no disponible"></span>';
-      return `
-      <figure class="tile">
-        <button class="tile-img" type="button" data-open="${o.id}" aria-label="Ponerse este look: ${esc(this.caption(o))}">${pic}</button>
-        <button class="tile-fav" type="button" data-fav="${o.id}" aria-pressed="${!!o.is_favorite}" aria-label="${o.is_favorite ? 'Quitar de guardados' : 'Guardar'}">${o.is_favorite ? '♥' : '♡'}</button>
-        <figcaption>${esc(this.caption(o))}</figcaption>
-      </figure>`;
-    }).join('');
+    empty.textContent = this.occ ? 'Todavía no hay looks con esa ocasión. Elige una en «+ Ocasión» debajo de cada look.'
+      : this.tab === 'fav' ? 'Aún no hay looks guardados. Toca ♡ Guardar debajo de un look que te guste.' : 'Aquí aparecerán los looks que vista la IA.';
+    const occ = this.occs();
+    const daysOf = (id) => DIAS.filter(([k]) => w[k] === id).map(([, s]) => s);
+    grid.innerHTML = rows.map((o) => this.polaroid(o, occ[o.id] || '', daysOf(o.id))).join('');
     Media.bind(grid);
   },
+  polaroid(o, occ, days) {
+    const u = App.cloud.url(o.url_resultado);
+    const cap = this.caption(o);
+    const pic = u ? `<img src="${esc(u)}" data-path="${esc(o.url_resultado)}" alt="" loading="lazy">` : '<span class="ph ph-fail" role="img" aria-label="Imagen no disponible"></span>';
+    const thumbs = piecesOfRow(o).map((g) => {
+      const t = App.cloud.url(g.url_imagen);
+      return `<span class="${t ? 'sk' : ''}" title="${esc(g.nombre)}">${t ? `<img src="${esc(t)}" data-path="${esc(g.url_imagen)}" alt="${esc(g.nombre)}" loading="lazy">` : ''}</span>`;
+    }).join('');
+    return `
+      <figure class="polaroid" data-look="${o.id}">
+        <button class="pol-img${u ? ' sk' : ''}" type="button" data-open="${o.id}" aria-label="Ponerse este look: ${esc(cap)}">${pic}</button>
+        ${days.length ? `<span class="pol-day">${days.join(' · ')}</span>` : ''}
+        <button class="pol-fav" type="button" data-fav="${o.id}" aria-pressed="${!!o.is_favorite}" aria-label="${o.is_favorite ? 'Quitar de guardados' : 'Guardar'}">${o.is_favorite ? '♥' : '♡'}</button>
+        <div class="pol-thumbs">${thumbs}</div>
+        <figcaption class="pol-cap">${esc(cap)}</figcaption>
+        <select class="pol-occ" data-occ="${o.id}" aria-label="Ocasión de este look"${occ ? ' data-set' : ''}>
+          <option value="">+ Ocasión</option>${OCASIONES.map(([k, l]) => `<option value="${k}"${occ === k ? ' selected' : ''}>${l}</option>`).join('')}
+        </select>
+        <div class="pol-actions">
+          <button type="button" data-try="${o.id}">Probar de nuevo</button>
+          <button type="button" data-card="${o.id}">Descargar tarjeta</button>
+        </div>
+      </figure>`;
+  },
+  renderPlanner() {
+    const w = this.week(), today = hoy();
+    $('#planner').innerHTML = DIAS.map(([k, short, long]) => {
+      const o = w[k] && this.find(w[k]);
+      const u = o && App.cloud.url(o.url_resultado);
+      return `<button class="day${k === today ? ' today' : ''}" type="button" data-day="${k}" aria-pressed="${this.day === k}" aria-label="${long}${k === today ? ' (hoy)' : ''}: ${o ? esc(this.caption(o)) : 'sin look'}">
+        <span>${short}</span><span class="slot${u ? ' sk' : ''}">${u ? `<img src="${esc(u)}" data-path="${esc(o.url_resultado)}" alt="">` : '<span aria-hidden="true">+</span>'}</span></button>`;
+    }).join('');
+    Media.bind($('#planner'));
+    const bar = $('#planBar');
+    $('#looksGrid').classList.toggle('picking', !!this.day);
+    if (!this.day) { bar.hidden = true; bar.innerHTML = ''; return; }
+    const [k, , long] = DIAS.find(([d]) => d === this.day);
+    const o = w[k] && this.find(w[k]);
+    const Dia = long[0].toUpperCase() + long.slice(1);
+    bar.hidden = false;
+    bar.innerHTML = o
+      ? `<span><b>${Dia}</b> · ${esc(this.caption(o))}</span><span class="plan-acts"><button type="button" data-plan="try">Probar</button><button type="button" data-plan="clear">Quitar</button><button type="button" data-plan="done">Listo</button></span><span class="plan-tip">Toca otro look de abajo para cambiarlo.</span>`
+      : `<span><b>${Dia}</b>: toca un look de abajo para asignarlo.</span><span class="plan-acts"><button type="button" data-plan="done">Cancelar</button></span>`;
+  },
+  assign(id) {
+    const [, , long] = DIAS.find(([d]) => d === this.day);
+    this.setDay(this.day, id);
+    this.day = null;
+    this.render();
+    toast(`Look asignado al ${long}.`);
+  },
   apply(o) {
+    if (!o) return;
     for (const c of CATS) {
       const id = o[c.slot + '_id'];
       App.sel[c.slot] = id && App.byId.has(id) ? id : null;
@@ -2417,24 +3049,165 @@ const Looks = {
     Rails.render();
     Sheet.close('sheetLooks');
     Look.update();
-    if (App.pinned) Studio.note('Este look se hizo con una foto anterior. Toca Regenerate para verlo con la actual.');
+    if (App.pinned) Studio.note('Este look se hizo con una foto anterior. Toca ↻ Regenerate para verlo con la actual.');
   },
 };
 $('#sheetLooks').addEventListener('click', async (e) => {
-  const tab = e.target.closest('[data-tab]');
-  if (tab) { Looks.tab = tab.dataset.tab; Looks.render(); return; }
-  const fav = e.target.closest('[data-fav]');
-  if (fav) {
-    const o = App.outfits.find((x) => x.id === fav.dataset.fav);
+  const at = (s) => e.target.closest(s);
+  let b;
+  if ((b = at('[data-tab]'))) { Looks.tab = b.dataset.tab; Looks.render(); return; }
+  if ((b = at('[data-occf]'))) { Looks.occ = b.dataset.occf; Looks.render(); return; }
+  if ((b = at('[data-day]'))) { Looks.day = Looks.day === b.dataset.day ? null : b.dataset.day; Looks.renderPlanner(); return; }
+  if ((b = at('[data-plan]'))) {
+    const w = Looks.week(), o = Looks.find(w[Looks.day]);
+    if (b.dataset.plan === 'try') { Looks.day = null; Looks.apply(o); return; }
+    if (b.dataset.plan === 'clear') Looks.setDay(Looks.day, null);
+    Looks.day = null;
+    Looks.render();
+    return;
+  }
+  if ((b = at('[data-fav]'))) {
+    const o = App.outfits.find((x) => x.id === b.dataset.fav);
     try { upsertOutfit(await App.cloud.setFavorite(o.id, !o.is_favorite)); Looks.render(); Studio.syncButtons(); } catch (err) { toast(err.message); }
     return;
   }
-  const open = e.target.closest('[data-open]');
-  if (open) Looks.apply(App.outfits.find((x) => x.id === open.dataset.open));
+  if ((b = at('[data-card]'))) { StoryCard.open(Looks.find(b.dataset.card)); return; }
+  if ((b = at('[data-open]')) && Looks.day) { Looks.assign(b.dataset.open); return; }
+  if ((b = at('[data-try]') || at('[data-open]'))) Looks.apply(Looks.find(b.dataset.try || b.dataset.open));
 });
+$('#sheetLooks').addEventListener('change', (e) => {
+  const s = e.target.closest('[data-occ]');
+  if (!s) return;
+  Looks.setOcc(s.dataset.occ, s.value);
+  s.toggleAttribute('data-set', !!s.value);
+  if (Looks.occ && s.value !== Looks.occ) Looks.render();   // ya no entra en el filtro activo
+});
+Sheet.onClose.sheetLooks = () => { Looks.day = null; };
+
+/* ═════════════ «Descargar tarjeta»: imagen vertical 1080×1920 para historias, hecha con <canvas> ═════════════ */
+const OCC_CAPTION = { universidad: 'Look para la universidad', cita: 'Look para una cita', casual: 'Look casual', frio: 'Look para el frío' };
+const StoryCard = {
+  url: null, file: null,
+  async open(o) {
+    if (!o) return;
+    toast('Preparando la tarjeta…', 9000);
+    try {
+      const blob = await this.make(o);
+      if (this.url) URL.revokeObjectURL(this.url);
+      this.url = URL.createObjectURL(blob);
+      const name = `nuestro-armario-${String(o.created_at || '').slice(0, 10) || 'look'}.jpg`;
+      this.file = new File([blob], name, { type: 'image/jpeg' });
+      $('#cardImg').src = this.url;
+      $('#cardDown').href = this.url;
+      $('#cardDown').download = name;
+      let share = false;
+      try { share = !!navigator.canShare?.({ files: [this.file] }); } catch {}
+      $('#cardShare').hidden = !share;
+      $('#toast').classList.remove('show');
+      Sheet.open('sheetCard');
+    } catch (err) {
+      console.error('[Tarjeta]', err);
+      toast(`No pude crear la tarjeta: ${err.message}`, 4200);
+    }
+  },
+  async share() {
+    try { await navigator.share({ files: [this.file], title: 'Nuestro Armario' }); } catch (err) {
+      if (err?.name !== 'AbortError') toast('No se pudo compartir desde aquí: usa «Descargar tarjeta».', 3600);
+    }
+  },
+  async make(o) {
+    const W = 1080, H = 1920, c = Img.canvas(W, H), x = c.getContext('2d');
+    const SERIF = '"Bodoni Moda", "Bodoni 72", Didot, Georgia, serif', SANS = '"Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    if (document.fonts?.load) await Promise.all(['400 100px "Bodoni Moda"', 'italic 400 44px "Bodoni Moda"', '600 26px "Instrument Sans"', '500 24px "Instrument Sans"'].map((f) => document.fonts.load(f).catch(() => null)));
+    const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+    const clip = (text, max) => { let t = String(text); if (x.measureText(t).width <= max) return t; while (t.length > 1 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t.trimEnd() + '…'; };
+    const lines2 = (text, max) => {   // hasta dos renglones; lo que no quepa termina en «…»
+      const words = String(text).split(/\s+/).filter(Boolean), out = [''];
+      for (const w of words) {
+        const t = out.at(-1) ? `${out.at(-1)} ${w}` : w;
+        if (x.measureText(t).width <= max || !out.at(-1)) out[out.length - 1] = t;
+        else if (out.length < 2) out.push(w);
+        else { out[1] = clip(`${out[1]} ${w}`, max); break; }
+      }
+      return out.map((l) => clip(l, max));
+    };
+    const spaced = (text, cx, y, gap) => {   // texto con espaciado entre letras, centrado
+      const ws = [...text].map((ch) => x.measureText(ch).width);
+      let X = cx - (ws.reduce((a, b) => a + b, 0) + gap * (ws.length - 1)) / 2;
+      x.textAlign = 'left';
+      [...text].forEach((ch, i) => { x.fillText(ch, X, y); X += ws[i] + gap; });
+      x.textAlign = 'center';
+    };
+    // Fondo crema con luz suave y un toque rosado detrás de la foto.
+    x.fillStyle = '#F8F6F2';
+    x.fillRect(0, 0, W, H);
+    let g = x.createRadialGradient(W / 2, 760, 40, W / 2, 760, 940);
+    g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    g = x.createRadialGradient(W * 0.8, 1250, 10, W * 0.8, 1250, 540);
+    g.addColorStop(0, 'rgba(232,167,182,.24)'); g.addColorStop(1, 'rgba(232,167,182,0)');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    // Título
+    x.textAlign = 'center';
+    x.fillStyle = '#181619';
+    x.font = `400 104px ${SERIF}`;
+    x.fillText('Nuestro Armario', W / 2, 200);
+    const fecha = new Date(o.created_at || Date.now()).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
+    x.fillStyle = '#8b8387';
+    x.font = `600 25px ${SANS}`;
+    spaced(`LOOKBOOK · ${fecha.toUpperCase()}`, W / 2, 258, 5);
+    // Polaroid con el look, apenas inclinada
+    const look = await Img.decode(await App.cloud.blobOf(o.url_resultado));
+    const PW = 700, PH = 933, PAD = 30, FOOT = 118, FW = PW + PAD * 2, FH = PH + PAD + FOOT;
+    x.save();
+    x.translate(W / 2, 320 + FH / 2);
+    x.rotate(-0.026);
+    x.shadowColor = 'rgba(24,22,25,.28)'; x.shadowBlur = 60; x.shadowOffsetY = 26;
+    x.fillStyle = '#ffffff'; rr(-FW / 2, -FH / 2, FW, FH, 10); x.fill();
+    x.shadowColor = 'transparent';
+    const [lw, lh] = Img.size(look), s = Math.max(PW / lw, PH / lh);
+    x.save();
+    rr(-PW / 2, -FH / 2 + PAD, PW, PH, 4); x.clip();
+    x.drawImage(look, -lw * s / 2, -FH / 2 + PAD + (PH - lh * s) / 2, lw * s, lh * s);
+    x.restore();
+    x.fillStyle = '#2a2629';
+    x.font = `italic 400 46px ${SERIF}`;
+    x.fillText(OCC_CAPTION[this.occOf(o)] || 'Look del día', 0, -FH / 2 + PAD + PH + 76);
+    x.restore();
+    look.close?.();
+    // Miniaturas de las prendas, con su nombre
+    const ps = piecesOfRow(o).slice(0, 5);
+    const TW = 150, TH = 176, GAP = 24, total = ps.length * TW + (ps.length - 1) * GAP;
+    let tx = (W - total) / 2;
+    const ty = 1500;
+    for (const p of ps) {
+      x.save();
+      x.shadowColor = 'rgba(24,22,25,.14)'; x.shadowBlur = 24; x.shadowOffsetY = 10;
+      x.fillStyle = '#ffffff'; rr(tx, ty, TW, TH, 22); x.fill();
+      x.restore();
+      try {
+        const im = await Img.decode(await App.cloud.blobOf(p.url_imagen));
+        const [iw, ih] = Img.size(im), k = Math.min((TW - 28) / iw, (TH - 28) / ih);
+        x.drawImage(im, tx + (TW - iw * k) / 2, ty + (TH - ih * k) / 2, iw * k, ih * k);
+        im.close?.();
+      } catch (err) { console.warn('[Tarjeta] sin miniatura de', p.nombre, err); }
+      x.fillStyle = '#6c6569';
+      x.font = `500 22px ${SANS}`;
+      lines2(p.nombre, TW + GAP - 6).forEach((l, i) => x.fillText(l, tx + TW / 2, ty + TH + 38 + i * 28));
+      tx += TW + GAP;
+    }
+    // Pie
+    x.fillStyle = '#9a9196';
+    x.font = `italic 400 30px ${SERIF}`;
+    x.fillText('Hecho con cariño para ti • Nuestro Armario', W / 2, 1852);
+    return Img.blob(c, 'image/jpeg', 0.92);
+  },
+  occOf: (o) => Looks.occs()[o.id] || '',
+};
+$('#cardShare').onclick = () => StoryCard.share();
 
 /* ═══════════════════════ Acciones del estudio ═══════════════════════ */
-$('#btnRegen').onclick = () => Look.update({ force: true });
+$('#btnRegen').onclick = () => (aiOn() ? Look.update({ force: true }) : toast('El probador está en «Solo moodboard». Activa la IA en «Su foto → Probador».', 3800));
 $('#dressBtn').onclick = () => Look.update({ force: true });
 $('#btnSave').onclick = async () => {
   const row = App.current?.row;
@@ -2446,18 +3219,26 @@ $('#btnSave').onclick = async () => {
     upsertOutfit(saved);
     if (App.current?.row?.id === saved.id) App.current.row = saved;
     if (App.pinned?.row.id === saved.id) App.pinned.row = saved;
-    toast(next ? 'Look guardado.' : 'Look quitado de guardados.');
+    toast(next ? 'Look guardado en el lookbook.' : 'Look quitado de guardados.');
   } catch (err) { toast(err.message); }
   Studio.syncButtons();
 };
-$('#btnAuto').onclick = () => {
-  App.auto = !App.auto;
-  $('#btnAuto').setAttribute('aria-pressed', String(App.auto));
-  savePrefs();
-  toast(App.auto ? 'Auto: el look se genera al elegir prendas.' : 'Manual: toca «Vestir este look» para generarlo.');
-  Look.update();
-};
+$('#btnAuto').onclick = () => Roulette.spin();   // ruleta «Clueless»
 $('#btnLooks').onclick = () => Looks.open();
+const openSettings = () => { Studio.syncMe(); Sheet.open('sheetMe'); };
+$('#aiStatus').onclick = () => {
+  openSettings();
+  setTimeout(() => $('#engineSection').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 120);
+};
+$('#genSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-gen]');
+  if (!b) return;
+  App.auto = b.dataset.gen === 'auto';
+  savePrefs();
+  Studio.syncMe();
+  toast(App.auto ? 'El look se viste apenas eliges las prendas.' : 'Elige las prendas y toca «Vestir este look» cuando quieras.');
+  Look.update();
+});
 $('#engineSeg').addEventListener('click', (e) => {
   const b = e.target.closest('[data-engine]');
   if (!b) return;
@@ -2465,16 +3246,19 @@ $('#engineSeg').addEventListener('click', (e) => {
   App.engine = b.dataset.engine;
   savePrefs();
   Studio.syncMe();
-  toast(aiOn() ? 'Probador: IA gratis de Hugging Face, con vista rápida si no responde.' : 'Probador: solo vista rápida en el navegador.');
+  AIState.render();
+  toast(aiOn() ? 'Probador: IA gratis de Hugging Face; si no responde, verás el moodboard del look.' : 'Probador: solo moodboard, sin IA.');
+  Look.update();
 });
 $('#hfToken').addEventListener('change', (e) => {
   const v = e.target.value.trim();
   if (v && !v.startsWith('hf_')) { toast('Un token de Hugging Face empieza por hf_.'); return; }
   try { v ? localStorage.setItem(HF_TOKEN_KEY, v) : localStorage.removeItem(HF_TOKEN_KEY); } catch {}
   HF.spaces.clear();
+  AIState.ok();   // otra cuenta, otra cuota: se vuelve a intentar con IA
   toast(v ? 'Token guardado en este navegador.' : 'Token borrado.');
 });
-$('#btnMe').onclick = () => { Studio.syncMe(); Sheet.open('sheetMe'); };
+$('#btnMe').onclick = openSettings;
 
 /* Foto base: «Tomar foto» (cámara frontal, capture="user") o «Subir de galería» → se ve al instante
    en la vista previa y se habilita «Guardar foto». Si cierran el modal sin guardar, se descarta. */
@@ -2565,7 +3349,7 @@ async function start(user) {
   $('#app').hidden = false;
   $('#demoTag').hidden = !DEMO;
   loadPrefs();
-  $('#btnAuto').setAttribute('aria-pressed', String(App.auto));
+  AIState.init();
   renderClimate();
   Studio.fit();
   let data;
