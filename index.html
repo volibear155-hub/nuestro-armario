@@ -360,7 +360,6 @@ const DEMO = !SUPABASE_ANON_KEY || /TU-PROYECTO|TU-ANON-KEY/.test(SUPABASE_URL +
 const CDN = {
   supabase: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
   bg: 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm',
-  gradio: 'https://cdn.jsdelivr.net/npm/@gradio/client@2/dist/index.min.js',
   // Detector de pose de MediaPipe: ubica la cara en la foto base (en el navegador, una vez por foto).
   pose: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs',
   poseWasm: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm',
@@ -1324,17 +1323,18 @@ function garmentDes(g) {
 }
 const cutTag = (g) => (g?.corte && g.corte !== 'regular' ? `@${g.corte}` : '');
 
-/* Parámetros por nombre, tal como los publica cada Space en «Use via API» (/gradio_api/info):
-   el cliente los ordena solo y completa con su valor por defecto cualquiera que el Space agregue. */
+/* Qué se le pide a cada Space. El nombre real del endpoint y el orden exacto de sus parámetros se leen
+   en vivo de /gradio_api/info (o /info): `api` es el nombre preferido y `match` reconoce el endpoint de
+   prueba virtual por sus parámetros si el Space lo renombra. Las fotos (persona y prenda) se ubican por
+   su rol; `values` lleva el resto, por nombre de parámetro. */
 const SPACE_SPECS = {
   // Gradio 5.38 · ZeroGPU · reserva 120 s de GPU por llamada
   'franciszzj/Leffa': {
-    endpoint: '/leffa_predict_vt',
     kinds: ['upper', 'lower', 'overall', 'outer'],
-    args: ({ human, garment, kind, cat, seed }) => ({
-      src_image_path: human,
-      ref_image_path: garment,
-      ref_acceleration: false,   // Radio cuyas opciones valen true/false (booleanos, no texto)
+    api: 'leffa_predict_vt',
+    match: (params) => params.some((p) => p.parameter_name === 'vt_garment_type'),
+    values: ({ kind, cat, seed }) => ({
+      ref_acceleration: false,   // Radio cuyas opciones valen true/false (booleanos)
       step: 30,                  // mínimo 30
       scale: 2.5,
       seed,                      // máximo 2147483647
@@ -1345,17 +1345,218 @@ const SPACE_SPECS = {
   },
   // Gradio 4.24 · ZeroGPU · su máscara automática solo cubre el torso
   'yisol/IDM-VTON': {
-    endpoint: '/tryon',
     kinds: ['upper', 'outer'],
-    args: ({ human, garment, seed, desc }) => ({
-      dict: { background: human, layers: [], composite: null },   // ImageEditor
-      garm_img: garment,
+    api: 'tryon',
+    match: (params) => params.some((p) => /^(garm_img|garment_des)$/.test(p.parameter_name || '')),
+    values: ({ seed, desc }) => ({
       garment_des: desc,
       is_checked: true,          // máscara automática
       is_checked_crop: false,    // auto_crop apagado: no recorta ni estira
       denoise_steps: 30,         // entre 20 y 40
       seed,
     }),
+  },
+};
+
+/* ═════════════ Hugging Face por HTTP: la API de Gradio, sin librerías ═════════════
+   Nada de rutas fijas. Para cada Space:
+     0) GET /config → versión de Gradio y prefijo de sus rutas (Gradio 5: /gradio_api · Gradio 4: ninguno)
+     1) GET {prefijo}/info (/gradio_api/info, con respaldo a /info) → endpoint de predicción y sus parámetros
+     2) POST {prefijo}/upload (/gradio_api/upload, con respaldo a /upload) → rutas en el servidor → FileData
+     3) POST {prefijo}/call/{api_name} con { data: [...] } → { event_id }
+     4) GET  {prefijo}/call/{api_name}/{event_id} → SSE: generating · complete · error · heartbeat
+   Si hay un token hf_… guardado en «Su foto», va como «Authorization: Bearer …» en cada petición.
+   Cualquier respuesta que no sea 2xx queda en la consola con su URL exacta. */
+const HF = {
+  spaces: new Map(),   // Space → Promise<{ root, prefix, info }>
+  auth(extra = {}) {
+    const t = hfToken();
+    return t.startsWith('hf_') ? { ...extra, Authorization: `Bearer ${t}` } : extra;
+  },
+  /** «dueño/nombre» → https://dueño-nombre.hf.space (una URL completa se usa tal cual). */
+  hostOf: (space) => (/^https?:\/\//.test(space) ? space.replace(/\/+$/, '') : `https://${space.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.hf.space`),
+  async fetch(url, opts = {}, ms = 45000) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ms);
+    try {
+      return await fetch(url, { ...opts, signal: ctl.signal });
+    } catch (err) {
+      console.warn('[Probador IA] sin respuesta de', url, err);
+      throw new Error(ctl.signal.aborted ? `Hugging Face tardó demasiado en responder (${new URL(url).pathname}).` : 'No hay conexión con Hugging Face.');
+    } finally { clearTimeout(timer); }
+  },
+  async fail(r, url) {
+    let detail = '';
+    try {
+      const t = (await r.text()).trim();
+      try { const j = JSON.parse(t); detail = typeof j?.detail === 'string' ? j.detail : typeof j?.error === 'string' ? j.error : JSON.stringify(j?.detail ?? j); }
+      catch { detail = t.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); }
+    } catch {}
+    console.warn(`[Probador IA] HTTP ${r.status} en ${url}`, detail);
+    const e = new Error(`Hugging Face respondió ${r.status} en ${new URL(url).pathname}${detail ? `: ${detail.slice(0, 140)}` : ''}`);
+    e.status = r.status;
+    return e;
+  },
+  connect(space, status) {
+    if (!this.spaces.has(space)) this.spaces.set(space, this.discover(space, status).catch((e) => { this.spaces.delete(space); throw e; }));
+    return this.spaces.get(space);
+  },
+  async discover(space, status) {
+    status('Conectando con la IA gratis de Hugging Face…');
+    let root = this.hostOf(space), prefixes = ['/gradio_api', ''], moved = false;
+    for (let i = 0; i < 24; i++) {
+      const r = await this.fetch(`${root}/config`, { headers: this.auth() });
+      if ([502, 503, 504].includes(r.status)) {   // Space dormido o arrancando
+        status('El Space gratuito está despertando (puede tardar un minuto)…');
+        await sleep(5000);
+        continue;
+      }
+      if (r.ok) {
+        const config = await r.json().catch(() => null);
+        if (config) { const p = config.api_prefix || ''; prefixes = [p, ...prefixes.filter((x) => x !== p)]; }
+      } else if (r.status === 404 && !moved && !/^https?:\/\//.test(space)) {
+        moved = true;   // ¿cambió la dirección del Space? Hugging Face la informa en /api/spaces/{id}/host
+        const h = await this.fetch(`https://huggingface.co/api/spaces/${space}/host`, { headers: this.auth() }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+        if (h?.host && h.host.replace(/\/+$/, '') !== root) { root = h.host.replace(/\/+$/, ''); continue; }
+      }
+      break;
+    }
+    for (const prefix of prefixes) {
+      const url = `${root}${prefix}/info`;
+      const r = await this.fetch(url, { headers: this.auth() });
+      if (r.ok) {
+        const info = await r.json().catch(() => null);
+        if (info?.named_endpoints) return { root, prefix, info };
+      } else if (r.status !== 404) throw await this.fail(r, url);
+    }
+    throw new Error(`El Space ${space} no publica su API (ni /gradio_api/info ni /info).`);
+  },
+  /** El endpoint de prueba virtual dentro de /info: el nombre preferido o el que tenga sus parámetros. */
+  endpoint(base, spec) {
+    const all = Object.entries(base.info.named_endpoints || {});
+    const hit = all.find(([name]) => name === `/${spec.api}`) || all.find(([, ep]) => spec.match(ep.parameters || []));
+    if (!hit) throw new Error(`El Space ya no tiene un endpoint de prueba virtual (tiene: ${all.map(([n]) => n).join(', ') || 'ninguno'}).`);
+    return { api: hit[0].replace(/^\//, ''), params: hit[1].parameters || [] };
+  },
+  /** `data` en el orden exacto que publica /info: las fotos por su rol, lo demás por nombre de
+      parámetro, y el valor por defecto del Space para cualquier parámetro nuevo. */
+  data(params, values, person, garment) {
+    const images = params.filter((p) => /image/i.test(p.component || ''));
+    return params.map((p) => {
+      const name = p.parameter_name || '';
+      const k = images.indexOf(p);
+      if (k >= 0 && !(name in values)) {
+        const role = /garm|ref|cloth/i.test(name) ? 'prenda' : /src|human|person|dict|body/i.test(name) ? 'persona' : k === 0 ? 'persona' : k === 1 ? 'prenda' : '';
+        if (role) {
+          const fd = role === 'persona' ? person : garment;
+          return /editor/i.test(p.component) ? { background: fd, layers: [], composite: null } : fd;
+        }
+      }
+      if (name in values) return this.coerce(p, values[name]);
+      if (p.parameter_has_default) return p.parameter_default;
+      throw new Error(`El Space pide «${name || p.label}» y la app no sabe qué mandarle.`);
+    });
+  },
+  /** Si el parámetro tiene opciones fijas (Radio, Dropdown), manda una que el Space acepte. */
+  coerce(p, v) {
+    const opts = p.type?.enum;
+    if (!Array.isArray(opts) || !opts.length || opts.includes(v)) return v;
+    const same = opts.find((o) => String(o).toLowerCase() === String(v).toLowerCase());
+    if (same !== undefined) return same;
+    throw new Error(`El Space ya no acepta «${v}» en ${p.parameter_name} (acepta: ${opts.join(', ')}).`);
+  },
+  /** POST /gradio_api/upload (con respaldo a /upload) → objeto FileData con la ruta devuelta. */
+  async upload(base, file) {
+    for (const prefix of [...new Set([base.prefix, '/gradio_api', ''])]) {
+      const url = `${base.root}${prefix}/upload`;
+      const form = new FormData();
+      form.append('files', file, file.name);
+      const r = await this.fetch(url, { method: 'POST', headers: this.auth(), body: form }, 120000);
+      if (r.status === 404) continue;
+      if (!r.ok) throw await this.fail(r, url);
+      const [path] = await r.json();
+      if (!path) throw new Error('Hugging Face no devolvió la ruta de la foto subida.');
+      return { path, orig_name: file.name, size: file.size, mime_type: file.type, is_stream: false, meta: { _type: 'gradio.FileData' } };
+    }
+    throw new Error('El Space no acepta fotos (ni /gradio_api/upload ni /upload).');
+  },
+  /** POST /call/{api_name} → event_id, y luego el resultado por SSE en /call/{api_name}/{event_id}. */
+  async call(base, api, data, status, ms = 300000) {
+    const url = `${base.root}${base.prefix}/call/${api}`;
+    const r = await this.fetch(url, { method: 'POST', headers: this.auth({ 'Content-Type': 'application/json' }), body: JSON.stringify({ data }) });
+    if (!r.ok) throw await this.fail(r, url);
+    const { event_id } = await r.json();
+    if (!event_id) throw new Error('Hugging Face no devolvió el event_id.');
+    status('Esperando la GPU gratis de Hugging Face…');
+    const sse = `${url}/${event_id}`;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ms);
+    try {
+      const res = await fetch(sse, { headers: this.auth({ Accept: 'text/event-stream' }), signal: ctl.signal });
+      if (!res.ok) throw await this.fail(res, sse);
+      const reader = res.body.getReader(), dec = new TextDecoder();
+      let buf = '';
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true }).replace(/\r\n?/g, '\n');
+        for (let cut = buf.indexOf('\n\n'); cut >= 0; cut = buf.indexOf('\n\n')) {
+          const block = buf.slice(0, cut);
+          buf = buf.slice(cut + 2);
+          let event = 'message', raw = '';
+          for (const line of block.split('\n')) {
+            if (line.startsWith('event:')) event = line.slice(6).trim();
+            else if (line.startsWith('data:')) raw += line.slice(5).trim();
+          }
+          let msg = null;
+          try { msg = raw ? JSON.parse(raw) : null; } catch { msg = raw; }
+          if (event === 'complete') return msg;
+          if (event === 'error') {
+            // Por esta ruta Gradio no incluye el texto de los errores del Space (manda data: null).
+            const text = typeof msg === 'string' ? msg.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+            console.warn('[Probador IA] el Space respondió «error»:', text || '(sin detalle: la ruta /call no lo incluye)');
+            throw new Error(text || 'Hugging Face devolvió un error sin detalle.');
+          }
+          if (event === 'generating') status('La IA está vistiendo el look…');
+        }
+      }
+      throw new Error('El Space cerró la conexión sin resultado.');
+    } catch (err) {
+      if (ctl.signal.aborted) throw new Error('La IA tardó demasiado (timeout).');
+      throw err;
+    } finally { clearTimeout(timer); }
+  },
+  /** Descarga la imagen resultante (FileData con url o ruta). */
+  async image(base, data) {
+    const fd = Array.isArray(data) ? data[0] : data;
+    const path = typeof fd === 'string' ? fd : fd?.path;
+    const urls = [];
+    const add = (u) => { if (u) urls.push(location.protocol === 'https:' ? u.replace(/^http:\/\//, 'https://') : u); };
+    add(typeof fd?.url === 'string' ? (fd.url.startsWith('/') ? base.root + fd.url : fd.url) : '');
+    if (/^https?:\/\//.test(path || '')) add(path);
+    else if (path) for (const p of [...new Set([base.prefix, '/gradio_api', ''])]) add(`${base.root}${p}/file=${path}`);
+    if (!urls.length) throw new Error('El Space no devolvió imagen.');
+    for (const u of [...new Set(urls)]) {
+      const r = await this.fetch(u, {}, 60000).catch(() => null);
+      if (r?.ok) return r.blob();
+      if (r) await this.fail(r, u);
+    }
+    throw new Error('El Space terminó, pero no pude descargar la imagen del resultado.');
+  },
+  /** Un paso completo en un Space: API en vivo → subir fotos → /call → SSE → imagen. */
+  async run(space, spec, { human, garment, values }, status) {
+    const base = await this.connect(space, status);
+    const ep = this.endpoint(base, spec);
+    status('Subiendo las fotos a Hugging Face…');
+    const [person, prenda] = await Promise.all([this.upload(base, human), this.upload(base, garment)]);
+    const data = this.data(ep.params, values, person, prenda);
+    console.info('[Probador IA]', space, `${base.prefix}/call/${ep.api}`, ep.params.map((p, i) => `${p.parameter_name}=${JSON.stringify(data[i]?.path ?? data[i]?.background?.path ?? data[i])}`).join(' · '));
+    try {
+      return await this.image(base, await this.call(base, ep.api, data, status));
+    } catch (err) {
+      if (err.status === 404) this.spaces.delete(space);   // la API cambió: la próxima vez se vuelve a leer /info
+      throw err;
+    }
   },
 };
 /* Vista rápida sin IA: caja [x, y, ancho, alto] como fracción de la foto 3:4, y si la prenda se
@@ -1369,11 +1570,6 @@ const LOCAL_BOX = {
   shoes: [0.33, 0.9, 0.34, 0.08, 'abajo'],
 };
 const Tryon = {
-  clients: new Map(),
-  lib() {
-    this._lib ??= import(CDN.gradio).catch(() => { this._lib = null; throw new Error('No pude cargar el cliente de Hugging Face.'); });
-    return this._lib;
-  },
   plan(sel) {
     const steps = [];
     if (sel.dress) steps.push({ kind: 'overall', slot: 'dress', g: sel.dress });
@@ -1392,58 +1588,26 @@ const Tryon = {
   },
   reason(err) {
     const m = String(err?.message || err || '');
+    const token = hfToken().startsWith('hf_');
     if (/unlogged|running out|runnning out|quota|exceeded/i.test(m)) {
-      return hfToken().startsWith('hf_')
+      return token
         ? 'Se acabó por hoy la cuota gratis de GPU de tu cuenta de Hugging Face (Leffa reserva 2 minutos por prenda).'
         : 'Hugging Face no da más GPU gratis por hoy sin cuenta (2 minutos al día, y Leffa reserva 2 por prenda). Pega el token de una cuenta gratis en «Su foto → Probador».';
     }
-    if (/no gpu|gpu task|gpu.*(busy|available)|zerogpu/i.test(m)) return 'Las GPU gratis de Hugging Face están ocupadas ahora mismo.';
-    if (/token|unauthori[sz]ed|401|403|invalid.*credentials/i.test(m)) return 'Hugging Face rechazó el token guardado. Revísalo o bórralo en «Su foto → Probador».';
-    if (/pause|sleep|runtime|space_error|not found|404|fetch|network|cors|connect|cerró|timeout|tard/i.test(m)) return 'La IA gratuita de Hugging Face no está disponible ahora.';
-    return `La IA gratuita falló (${m.slice(0, 160)}).`;
-  },
-  async client(space, status) {
-    if (!this.clients.has(space)) {
-      const { Client } = await this.lib();
-      const token = hfToken();
-      status('Conectando con la IA gratis de Hugging Face…');
-      this.clients.set(space, Client.connect(space, {
-        ...(token.startsWith('hf_') ? { token } : {}),
-        // Sin «status», el cliente v2 solo entrega «data»: si el Space responde con un error
-        // (cuota de GPU, entrada inválida…) cierra la conexión sin decir por qué.
-        events: ['data', 'status'],
-        record_history: false,   // no guardar en este navegador copias de las fotos enviadas
-        status_callback: (s) => { if (['sleeping', 'starting', 'building'].includes(s?.status)) status('El Space gratuito está despertando (puede tardar un minuto)…'); },
-      }));
+    if (/sin detalle/.test(m)) {
+      return token
+        ? 'Hugging Face devolvió un error sin decir el motivo; lo más común es que se acabó por hoy la GPU gratis de tu cuenta.'
+        : 'Hugging Face devolvió un error sin decir el motivo; lo más común es que se acabó la GPU gratis del día sin cuenta (2 minutos, y Leffa reserva 2 por prenda). Pega el token de una cuenta gratis en «Su foto → Probador».';
     }
-    try { return await this.clients.get(space); } catch (e) { this.clients.delete(space); throw e; }
-  },
-  async submit(client, endpoint, args, status) {
-    const job = client.submit(endpoint, args);
-    let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; job.cancel?.(); }, 240000);
-    const text = (m) => (Array.isArray(m) ? m.map((x) => x?.message || String(x)).join('; ') : String(m || ''))
-      .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();   // ZeroGPU manda sus avisos en HTML
-    try {
-      for await (const m of job) {
-        if (m.type === 'status') {
-          if (m.stage === 'error') {
-            const msg = [m.title && m.title !== 'Error' ? m.title : '', text(m.message)].filter(Boolean).join(': ');
-            console.warn('[Probador IA] el Space respondió con error:', msg || m);
-            throw new Error(msg || 'El Space devolvió un error.');
-          }
-          if (m.stage === 'pending' && Number.isFinite(m.position)) status(`En la fila de Hugging Face: puesto ${m.position + 1}${Number.isFinite(m.eta) ? ` (≈ ${Math.round(m.eta)} s)` : ''}`);
-          else if (m.stage === 'generating') status('La IA está vistiendo el look…');
-        } else if (m.type === 'data') return m.data;
-      }
-      throw new Error(timedOut ? 'La IA tardó demasiado (timeout).' : 'El Space cerró la conexión sin resultado.');
-    } finally { clearTimeout(timer); }
+    if (/no gpu|gpu task|gpu.*(busy|available)|zerogpu/i.test(m)) return 'Las GPU gratis de Hugging Face están ocupadas ahora mismo.';
+    if (/respondió (401|403)/.test(m)) return 'Hugging Face rechazó el token guardado. Revísalo o bórralo en «Su foto → Probador».';
+    if (/respondió \d{3} en/.test(m)) return `La IA gratuita de Hugging Face no respondió bien (${m.slice(0, 170)}).`;
+    if (/conexión|tardó|timeout|cerró|despertando|no publica/i.test(m)) return 'La IA gratuita de Hugging Face no está disponible ahora.';
+    return `La IA gratuita falló (${m.slice(0, 170)}).`;
   },
   /** Un paso de IA: prueba los Spaces en orden y devuelve la imagen como Blob. */
   async aiStep(human, garment, st, seed, status) {
-    const { handle_file } = await this.lib();
-    // Como File con nombre y tipo: Gradio las guarda como «persona.jpg» y «prenda.jpg»
-    // (un Blob suelto llega como «blob», sin extensión ni tipo).
+    // Como File con nombre y tipo: Gradio las guarda como «persona.jpg» y «prenda.jpg».
     const asFile = (b, name) => new File([b], `${name}.${b.type === 'image/png' ? 'png' : 'jpg'}`, { type: b.type || 'image/jpeg' });
     const humanFile = asFile(human, 'persona'), garmentFile = asFile(garment, 'prenda');
     let last = null;
@@ -1451,22 +1615,13 @@ const Tryon = {
       const spec = SPACE_SPECS[space];
       if (!spec || !spec.kinds.includes(st.kind)) continue;
       try {
-        const client = await this.client(space, status);
-        const cat = st.g.categoria, desc = garmentDes(st.g);
-        const args = spec.args({ human: handle_file(humanFile), garment: handle_file(garmentFile), kind: st.kind, cat, seed, desc });
-        const sent = Object.fromEntries(Object.entries(args).filter(([, v]) => !(v instanceof Blob) && !v?.background));
-        console.info('[Probador IA]', space, { prenda: st.g.nombre, corte: st.g.corte, ...sent });
-        const data = await this.submit(client, spec.endpoint, args, status);
-        const out = Array.isArray(data) ? data[0] : data;
-        const url = typeof out === 'string' ? out : out?.url;
-        if (!url) throw new Error('El Space no devolvió imagen.');
-        const r = await fetch(url);
-        if (!r.ok) throw new Error(`No pude descargar el resultado (${r.status}).`);
-        return { blob: await r.blob(), space };
+        const values = spec.values({ kind: st.kind, cat: st.g.categoria, seed, desc: garmentDes(st.g) });
+        console.info('[Probador IA]', space, { prenda: st.g.nombre, corte: st.g.corte, ...values });
+        const blob = await HF.run(space, spec, { human: humanFile, garment: garmentFile, values }, status);
+        return { blob, space };
       } catch (err) {
         console.warn('[Probador IA]', space, err);
         last = err;
-        this.clients.delete(space);
       }
     }
     throw last || new Error('Ningún Space gratuito configurado sirve para esta prenda.');
@@ -2241,7 +2396,7 @@ $('#hfToken').addEventListener('change', (e) => {
   const v = e.target.value.trim();
   if (v && !v.startsWith('hf_')) { toast('Un token de Hugging Face empieza por hf_.'); return; }
   try { v ? localStorage.setItem(HF_TOKEN_KEY, v) : localStorage.removeItem(HF_TOKEN_KEY); } catch {}
-  Tryon.clients.clear();
+  HF.spaces.clear();
   toast(v ? 'Token guardado en este navegador.' : 'Token borrado.');
 });
 $('#btnMe').onclick = () => { Studio.syncMe(); Sheet.open('sheetMe'); };
