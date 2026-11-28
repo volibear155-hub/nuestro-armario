@@ -8,7 +8,7 @@
 <script>
 const SUPABASE_URL      = "https://nuestro-armario.vercel.app/sb";
 const SUPABASE_ANON_KEY = "sb_publishable_NJglnzPLoGCJBdHDVKlqkA_4aaSSy6d";
-const TRYON_SPACES      = ["franciszzj/Leffa", "yisol/IDM-VTON"];
+const TRYON_SPACES      = ["multimodalart/CatVTON-zerogpu", "franciszzj/Leffa", "yisol/IDM-VTON"];
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -287,7 +287,10 @@ img{display:block}
     <div id="addPreview" class="preview">
       <img id="addImg" alt="" hidden>
       <p id="addMsg" class="preview-msg" hidden>No se pudo cargar la imagen de esta prenda.</p>
-      <button id="addPick" class="btn-line" type="button">Elegir foto de la prenda</button>
+      <div id="addPick" class="actions">
+        <button class="btn-dark" type="button" data-pick="cam">Tomar foto</button>
+        <button class="btn-line" type="button" data-pick="gal">Subir de galería</button>
+      </div>
       <div id="addWork" class="work" hidden><p id="addWorkText">Quitando el fondo…</p><div class="track-bar"><i id="addBar"></i></div></div>
     </div>
     <div id="addMode" class="seg" role="group" aria-label="Versión de la foto" hidden>
@@ -332,7 +335,9 @@ img{display:block}
       <li>Luz pareja, sin contraluz.</li>
     </ul>
     <div class="me-actions">
-      <button class="btn-dark" id="meUpload" type="button">Cambiar foto</button>
+      <button class="btn-line" id="meCam" type="button">Tomar foto</button>
+      <button class="btn-line" id="meGallery" type="button">Subir de galería</button>
+      <button class="btn-dark" id="meSave" type="button" disabled>Guardar foto</button>
       <button class="btn-line" id="meOut" type="button">Salir</button>
     </div>
     <section class="engine" aria-labelledby="engineLabel">
@@ -351,8 +356,10 @@ img{display:block}
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<input type="file" id="fileGarment" accept="image/*,.webp,.png,.jpg,.jpeg" hidden>
-<input type="file" id="fileAvatar" accept="image/*,.webp,.png,.jpg,.jpeg" hidden>
+<input type="file" id="fileGarment" accept="image/*" hidden>
+<input type="file" id="fileGarmentCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fileAvatar" accept="image/*" hidden>
+<input type="file" id="fileAvatarCam" accept="image/*" capture="user" hidden>
 
 <script type="module">
 /* ═════════════════════════════ Base ═════════════════════════════ */
@@ -396,6 +403,7 @@ function toast(msg, ms = 2600) {
 
 const Sheet = {
   stack: [],
+  onClose: {},   // id del modal → qué hacer al cerrarlo
   open(id) {
     const el = $('#' + id);
     el.hidden = false;
@@ -409,6 +417,7 @@ const Sheet = {
     const i = this.stack.findIndex((s) => s.id === id);
     const [s] = i >= 0 ? this.stack.splice(i, 1) : [];
     s?.back?.focus?.({ preventScroll: true });
+    this.onClose[id]?.();
   },
 };
 document.addEventListener('click', (e) => {
@@ -1327,8 +1336,27 @@ const cutTag = (g) => (g?.corte && g.corte !== 'regular' ? `@${g.corte}` : '');
    en vivo de /gradio_api/info (o /info): `api` es el nombre preferido y `match` reconoce el endpoint de
    prueba virtual por sus parámetros si el Space lo renombra. Las fotos (persona y prenda) se ubican por
    su rol; `values` lleva el resto, por nombre de parámetro. */
+/* CatVTON: tipo de prenda por categoría. «lower» enmascara solo la parte de abajo, así un pantalón
+   ancho o cargo no se pega a las piernas; «overall» viste de los hombros a los pies. */
+const CATVTON_TYPE = { tops: 'upper', outerwear: 'upper', bottoms: 'lower', dresses: 'overall' };
+const CATVTON_STEPS = 30;   // ZeroGPU descuenta el tiempo real de GPU: 30 pasos rinden más la cuota que los 50 del Space
 const SPACE_SPECS = {
-  // Gradio 5.38 · ZeroGPU · reserva 120 s de GPU por llamada
+  // Principal · Gradio 5.49 · ZeroGPU · reserva 120 s por llamada
+  'multimodalart/CatVTON-zerogpu': {
+    kinds: ['upper', 'lower', 'overall', 'outer'],
+    api: 'submit_function',
+    match: (params) => ['cloth_type', 'show_type'].every((n) => params.some((p) => p.parameter_name === n)),
+    blankLayer: true,   // lee person_image["layers"][0]: una capa vacía = usa su máscara automática
+    timeout: 180000,    // si en 3 minutos no hay resultado (GPU ocupada), pasa al respaldo
+    values: ({ cat, seed }) => ({
+      cloth_type: CATVTON_TYPE[cat] || 'upper',
+      num_inference_steps: CATVTON_STEPS,   // entre 10 y 100, de 5 en 5
+      guidance_scale: 2.5,
+      seed,                                 // entre -1 y 10000
+      show_type: 'result only',             // si no, devuelve entrada + máscara + resultado pegados
+    }),
+  },
+  // Respaldo · Gradio 5.38 · ZeroGPU · reserva 120 s de GPU por llamada
   'franciszzj/Leffa': {
     kinds: ['upper', 'lower', 'overall', 'outer'],
     api: 'leffa_predict_vt',
@@ -1343,7 +1371,7 @@ const SPACE_SPECS = {
       vt_repaint: false,
     }),
   },
-  // Gradio 4.24 · ZeroGPU · su máscara automática solo cubre el torso
+  // Último respaldo, solo tops y abrigos · Gradio 4.24 · ZeroGPU · su máscara automática solo cubre el torso
   'yisol/IDM-VTON': {
     kinds: ['upper', 'outer'],
     api: 'tryon',
@@ -1440,7 +1468,7 @@ const HF = {
   },
   /** `data` en el orden exacto que publica /info: las fotos por su rol, lo demás por nombre de
       parámetro, y el valor por defecto del Space para cualquier parámetro nuevo. */
-  data(params, values, person, garment) {
+  data(params, values, person, garment, layer) {
     const images = params.filter((p) => /image/i.test(p.component || ''));
     return params.map((p) => {
       const name = p.parameter_name || '';
@@ -1449,7 +1477,7 @@ const HF = {
         const role = /garm|ref|cloth/i.test(name) ? 'prenda' : /src|human|person|dict|body/i.test(name) ? 'persona' : k === 0 ? 'persona' : k === 1 ? 'prenda' : '';
         if (role) {
           const fd = role === 'persona' ? person : garment;
-          return /editor/i.test(p.component) ? { background: fd, layers: [], composite: null } : fd;
+          return /editor/i.test(p.component) ? { background: fd, layers: layer ? [layer] : [], composite: null } : fd;
         }
       }
       if (name in values) return this.coerce(p, values[name]);
@@ -1492,7 +1520,14 @@ const HF = {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), ms);
     try {
-      const res = await fetch(sse, { headers: this.auth({ Accept: 'text/event-stream' }), signal: ctl.signal });
+      let res;
+      try {
+        res = await fetch(sse, { headers: this.auth({ Accept: 'text/event-stream' }), signal: ctl.signal });
+      } catch (err) {
+        if (ctl.signal.aborted) throw err;
+        console.warn('[Probador IA] sin respuesta de', sse, err);
+        throw new Error('No hay conexión con Hugging Face.');
+      }
       if (!res.ok) throw await this.fail(res, sse);
       const reader = res.body.getReader(), dec = new TextDecoder();
       let buf = '';
@@ -1543,16 +1578,35 @@ const HF = {
     }
     throw new Error('El Space terminó, pero no pude descargar la imagen del resultado.');
   },
+  async png(file, name) {
+    const img = await Img.decode(file);
+    try {
+      const [w, h] = Img.size(img);
+      const c = Img.canvas(w, h);
+      c.getContext('2d').drawImage(img, 0, 0);
+      return new File([await Img.png(c)], `${name}.png`, { type: 'image/png' });
+    } finally { img.close?.(); }
+  },
+  /** Capa transparente de 768×1024 para un ImageEditor: un solo valor de píxel = «sin máscara dibujada». */
+  blank() {
+    this._blank ??= Img.png(Img.canvas(768, 1024)).then((b) => new File([b], 'capa.png', { type: 'image/png' }));
+    return this._blank;
+  },
   /** Un paso completo en un Space: API en vivo → subir fotos → /call → SSE → imagen. */
   async run(space, spec, { human, garment, values }, status) {
     const base = await this.connect(space, status);
     const ep = this.endpoint(base, spec);
     status('Subiendo las fotos a Hugging Face…');
-    const [person, prenda] = await Promise.all([this.upload(base, human), this.upload(base, garment)]);
-    const data = this.data(ep.params, values, person, prenda);
+    // El ImageEditor de Gradio 5 pasa el fondo a RGBA y lo guarda con la extensión recibida: un .jpg
+    // falla («cannot write mode RGBA as JPEG»), así que a esos endpoints la persona va en PNG.
+    const editor = ep.params.some((p) => /editor/i.test(p.component || ''));
+    const files = [this.upload(base, editor ? await this.png(human, 'persona') : human), this.upload(base, garment)];
+    if (spec.blankLayer) files.push(this.blank().then((f) => this.upload(base, f)));
+    const [person, prenda, layer] = await Promise.all(files);
+    const data = this.data(ep.params, values, person, prenda, layer);
     console.info('[Probador IA]', space, `${base.prefix}/call/${ep.api}`, ep.params.map((p, i) => `${p.parameter_name}=${JSON.stringify(data[i]?.path ?? data[i]?.background?.path ?? data[i])}`).join(' · '));
     try {
-      return await this.image(base, await this.call(base, ep.api, data, status));
+      return await this.image(base, await this.call(base, ep.api, data, status, spec.timeout));
     } catch (err) {
       if (err.status === 404) this.spaces.delete(space);   // la API cambió: la próxima vez se vuelve a leer /info
       throw err;
@@ -1591,18 +1645,18 @@ const Tryon = {
     const token = hfToken().startsWith('hf_');
     if (/unlogged|running out|runnning out|quota|exceeded/i.test(m)) {
       return token
-        ? 'Se acabó por hoy la cuota gratis de GPU de tu cuenta de Hugging Face (Leffa reserva 2 minutos por prenda).'
-        : 'Hugging Face no da más GPU gratis por hoy sin cuenta (2 minutos al día, y Leffa reserva 2 por prenda). Pega el token de una cuenta gratis en «Su foto → Probador».';
+        ? 'Se acabó por hoy la cuota gratis de GPU de tu cuenta de Hugging Face (cada prenda reserva 2 minutos).'
+        : 'Hugging Face no da más GPU gratis por hoy sin cuenta (2 minutos al día, y cada prenda reserva 2). Pega el token de una cuenta gratis en «Su foto → Probador».';
     }
     if (/sin detalle/.test(m)) {
       return token
         ? 'Hugging Face devolvió un error sin decir el motivo; lo más común es que se acabó por hoy la GPU gratis de tu cuenta.'
-        : 'Hugging Face devolvió un error sin decir el motivo; lo más común es que se acabó la GPU gratis del día sin cuenta (2 minutos, y Leffa reserva 2 por prenda). Pega el token de una cuenta gratis en «Su foto → Probador».';
+        : 'Hugging Face devolvió un error sin decir el motivo; lo más común es que se acabó la GPU gratis del día sin cuenta (2 minutos, y cada prenda reserva 2). Pega el token de una cuenta gratis en «Su foto → Probador».';
     }
     if (/no gpu|gpu task|gpu.*(busy|available)|zerogpu/i.test(m)) return 'Las GPU gratis de Hugging Face están ocupadas ahora mismo.';
     if (/respondió (401|403)/.test(m)) return 'Hugging Face rechazó el token guardado. Revísalo o bórralo en «Su foto → Probador».';
     if (/respondió \d{3} en/.test(m)) return `La IA gratuita de Hugging Face no respondió bien (${m.slice(0, 170)}).`;
-    if (/conexión|tardó|timeout|cerró|despertando|no publica/i.test(m)) return 'La IA gratuita de Hugging Face no está disponible ahora.';
+    if (/conexión|tardó|timeout|cerró|despertando|no publica|failed to fetch|load failed|network/i.test(m)) return 'La IA gratuita de Hugging Face no está disponible ahora.';
     return `La IA gratuita falló (${m.slice(0, 170)}).`;
   },
   /** Un paso de IA: prueba los Spaces en orden y devuelve la imagen como Blob. */
@@ -1694,7 +1748,7 @@ const Tryon = {
         }
       }
       try {
-        const seed = 1 + Math.floor(Math.random() * 2147483646);
+        const seed = 1 + Math.floor(Math.random() * 10000);   // CatVTON acepta semillas de -1 a 10000
         const face = Face.locate(avatar);   // en paralelo con la IA (una sola vez por foto)
         let human = await cloud.blobOf(start === 0 ? avatar : base.url_resultado);
         for (let i = start; i <= last; i++) {
@@ -1705,7 +1759,7 @@ const Tryon = {
           const fixed = await Face.restore(out.blob, avatar, face, status);
           if (fixed.note) aviso = [aviso, fixed.note].filter(Boolean).join(' ');
           const jpg = await Img.jpeg(fixed.canvas, 0.92);
-          const path = `${uid}/generated/${renders[i].hash}-${seed}.jpg`;
+          const path = `${uid}/generated/${renders[i].hash}-${seed}-${Date.now().toString(36)}.jpg`;
           await cloud.upload(path, jpg, 'image/jpeg');
           if (i < last || sel.shoes) {
             const sub = renders[i].sel;
@@ -1844,11 +1898,11 @@ const Studio = {
     const p = App.profile?.avatar_url;
     const u = p ? App.cloud.url(p) : null;
     for (const img of [$('#meThumb'), $('#meBig')]) {
+      if (img.id === 'meBig' && MePhoto.pending) continue;   // hay una foto nueva sin guardar en la vista previa
       if (!u) { Media.unwatch(img); img.hidden = true; img.removeAttribute('src'); continue; }
       if (img.getAttribute('src') !== u) { Media.watch(img, p); img.src = u; }
       img.hidden = false;
     }
-    $('#meUpload').textContent = p ? 'Cambiar foto' : 'Subir foto';
     for (const b of document.querySelectorAll('#engineSeg [data-engine]')) b.setAttribute('aria-pressed', String(b.dataset.engine === App.engine));
     $('#hfToken').value = hfToken();
     const how = aiOn() ? 'IA gratis de Hugging Face, con vista rápida si no responde' : 'vista rápida en el navegador, sin IA';
@@ -2063,6 +2117,7 @@ $('#rails').addEventListener('click', (e) => {
 /* ═══════════════════ Añadir / editar prendas ═══════════════════ */
 const AddSheet = {
   editing: null, cat: 'tops', clima: 'todo', corte: 'regular', mode: 'cut', cut: null, orig: null, origAlpha: false, busy: false, colorTouched: false, confirmDel: false,
+  pick: 0, cutting: null,   // foto vigente y su recorte en curso (si eligen otra, el anterior se descarta)
   chips() {
     $('#fCat').innerHTML = CATS.map((c) => `<button type="button" data-cat="${c.key}" aria-pressed="${this.cat === c.key}">${c.one}</button>`).join('');
     $('#fCorte').innerHTML = CORTES.map(([k, l]) => `<button type="button" data-corte="${k}" aria-pressed="${this.corte === k}">${l}</button>`).join('');
@@ -2071,6 +2126,7 @@ const AddSheet = {
   },
   reset() {
     this.cut = this.orig = null; this.origAlpha = false; this.mode = 'cut'; this.busy = false; this.colorTouched = false; this.confirmDel = false;
+    this.pick++; this.cutting = null;
     Media.unwatch($('#addImg'));
     $('#addImg').hidden = true; $('#addImg').removeAttribute('src');
     $('#addMsg').hidden = true;
@@ -2087,12 +2143,11 @@ const AddSheet = {
     this.clima = 'todo';
     this.corte = 'regular';
     $('#addTitle').textContent = 'Nueva prenda';
-    $('#addPick').hidden = false;
+    $('#addPick').hidden = false;   // «Tomar foto» y «Subir de galería»
     $('#addSave').textContent = 'Guardar en el clóset';
+    $('#addSave').disabled = true;  // se habilita apenas haya foto
     this.chips();
     Sheet.open('sheetAdd');
-    $('#fileGarment').value = '';
-    $('#fileGarment').click();
   },
   async edit(g) {
     if (!g) return;
@@ -2143,12 +2198,15 @@ const AddSheet = {
       this.hex = d.hex;
     }
   },
+  /** Foto de la cámara o de la galería: se ve al instante y «Guardar» queda habilitado de una vez. */
   async onFile(file) {
-    if (!file) { if (!this.orig) Sheet.close('sheetAdd'); return; }
+    if (!file) return;   // cerraron la cámara o la galería sin elegir: el modal sigue abierto
+    const pick = ++this.pick;
     this.busy = true;
     $('#addSave').disabled = true;
     try {
       const { canvas, alpha } = await Img.normalize(file, { max: 1024, min: 120 });
+      if (pick !== this.pick) return;
       this.orig = canvas;
       this.origAlpha = alpha > 0.03;
       this.cut = null;
@@ -2167,35 +2225,44 @@ const AddSheet = {
         }
       }
       this.show();
-      this.work('Preparando el recorte…', 2);
-      try {
-        const { removeBackground } = await import(CDN.bg);
-        const out = await removeBackground(await Img.jpeg(this.orig, 0.92), {
-          model: BG_MODEL,
-          output: { format: 'image/png' },
-          progress: (key, cur, total) => {
-            const pct = total ? Math.round((cur / total) * 100) : 0;
-            this.work(key.startsWith('fetch') ? `Descargando el recortador (solo la primera vez): ${pct}%` : `Quitando el fondo… ${pct}%`, pct);
-          },
-        });
-        const t = Img.trim(Img.fit(await Img.decode(out), 1024));
-        if (t.ratio < 0.03) throw new Error('vacío');
-        this.cut = Img.fit(t.canvas, 900);
-        this.mode = 'cut';
-        this.work(null);
-      } catch (err) {
-        console.warn('[recorte]', err);
-        this.work(null);
-        toast('No pude quitar el fondo: se guardará la foto original.');
-      }
-      this.show();
+      // El fondo se quita en segundo plano; si tocan «Guardar» antes, el guardado espera el recorte.
+      this.cutting = this.cutout(pick).finally(() => { if (pick === this.pick) this.cutting = null; });
     } catch (err) {
+      if (pick !== this.pick) return;
       toast(err.message);
       if (!this.orig) { $('#addPick').hidden = false; this.work(null); }
     } finally {
-      this.busy = false;
-      $('#addSave').disabled = false;
+      if (pick === this.pick) {
+        this.busy = false;
+        $('#addSave').disabled = !this.orig;
+      }
     }
+  },
+  async cutout(pick) {
+    this.work('Preparando el recorte…', 2);
+    try {
+      const { removeBackground } = await import(CDN.bg);
+      const out = await removeBackground(await Img.jpeg(this.orig, 0.92), {
+        model: BG_MODEL,
+        output: { format: 'image/png' },
+        progress: (key, cur, total) => {
+          if (pick !== this.pick) return;
+          const pct = total ? Math.round((cur / total) * 100) : 0;
+          this.work(key.startsWith('fetch') ? `Descargando el recortador (solo la primera vez): ${pct}%` : `Quitando el fondo… ${pct}%`, pct);
+        },
+      });
+      if (pick !== this.pick) return;
+      const t = Img.trim(Img.fit(await Img.decode(out), 1024));
+      if (t.ratio < 0.03) throw new Error('vacío');
+      this.cut = Img.fit(t.canvas, 900);
+      this.mode = 'cut';
+    } catch (err) {
+      if (pick !== this.pick) return;
+      console.warn('[recorte]', err);
+      toast('No pude quitar el fondo: se guardará la foto original.');
+    }
+    this.work(null);
+    this.show();
   },
   async save() {
     if (this.busy) return;
@@ -2220,6 +2287,7 @@ const AddSheet = {
         return;
       }
       if (!this.orig) { toast('Elige primero la foto de la prenda.'); return; }
+      if (this.cutting) await this.cutting;   // aún quitando el fondo: espera y guarda la prenda ya recortada
       this.work('Guardando en la nube…', 60);
       const cut = this.mode === 'cut' && !!this.cut;
       const src = cut ? this.cut : Img.fit(this.orig, 900);
@@ -2266,8 +2334,15 @@ const AddSheet = {
     } catch (err) { toast(err.message, 4200); } finally { this.busy = false; }
   },
 };
-$('#addPick').onclick = () => { $('#fileGarment').value = ''; $('#fileGarment').click(); };
-$('#fileGarment').addEventListener('change', (e) => AddSheet.onFile(e.target.files[0]));
+// «Tomar foto» abre la cámara trasera (capture="environment"); «Subir de galería», las fotos guardadas.
+$('#addPick').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pick]');
+  if (!b) return;
+  const input = $(b.dataset.pick === 'cam' ? '#fileGarmentCam' : '#fileGarment');
+  input.value = '';
+  input.click();
+});
+for (const id of ['#fileGarment', '#fileGarmentCam']) $(id).addEventListener('change', (e) => AddSheet.onFile(e.target.files[0]));
 $('#addMode').addEventListener('click', (e) => {
   const b = e.target.closest('[data-mode]');
   if (!b || !AddSheet.cut) return;
@@ -2400,33 +2475,64 @@ $('#hfToken').addEventListener('change', (e) => {
   toast(v ? 'Token guardado en este navegador.' : 'Token borrado.');
 });
 $('#btnMe').onclick = () => { Studio.syncMe(); Sheet.open('sheetMe'); };
-const pickAvatar = () => { $('#fileAvatar').value = ''; $('#fileAvatar').click(); };
-$('#emptyUpload').onclick = pickAvatar;
-$('#meUpload').onclick = pickAvatar;
+
+/* Foto base: «Tomar foto» (cámara frontal, capture="user") o «Subir de galería» → se ve al instante
+   en la vista previa y se habilita «Guardar foto». Si cierran el modal sin guardar, se descarta. */
+const MePhoto = {
+  pending: null,   // { blob, url } de la foto elegida que aún no se guarda
+  choose(input) { $(input).value = ''; $(input).click(); },
+  async load(file) {
+    if (!file) return;
+    try {
+      const src = await Img.fromFile(file, { min: 300 });
+      const c = Img.avatar(src);
+      src.close?.();
+      const blob = await Img.jpeg(c, 0.92);
+      this.clear();
+      this.pending = { blob, url: URL.createObjectURL(blob) };
+      const img = $('#meBig');
+      Media.unwatch(img);
+      img.src = this.pending.url;
+      img.hidden = false;
+      $('#meSave').disabled = false;
+    } catch (err) {
+      toast(err.message, 4200);
+    }
+  },
+  clear() {
+    if (this.pending) URL.revokeObjectURL(this.pending.url);
+    this.pending = null;
+    $('#meSave').disabled = true;
+  },
+  async save() {
+    if (!this.pending) return;
+    const { blob } = this.pending;
+    $('#meSave').disabled = $('#meCam').disabled = $('#meGallery').disabled = true;
+    toast('Guardando su foto…', 8000);
+    try {
+      App.profile = await App.cloud.saveAvatar(blob);
+      await App.cloud.sign([App.profile.avatar_url]);
+      App.pinned = null;
+      this.clear();
+      Sheet.close('sheetMe');
+      Studio.syncMe();
+      toast('Foto lista. Elige prendas para vestirla.');
+      Look.update();
+    } catch (err) {
+      toast(err.message, 4200);
+    } finally {
+      $('#meCam').disabled = $('#meGallery').disabled = false;
+      $('#meSave').disabled = !this.pending;
+    }
+  },
+};
+$('#meCam').onclick = () => MePhoto.choose('#fileAvatarCam');
+$('#meGallery').onclick = () => MePhoto.choose('#fileAvatar');
+$('#meSave').onclick = () => MePhoto.save();
+for (const id of ['#fileAvatar', '#fileAvatarCam']) $(id).addEventListener('change', (e) => MePhoto.load(e.target.files[0]));
+Sheet.onClose.sheetMe = () => MePhoto.clear();
+$('#emptyUpload').onclick = () => { Studio.syncMe(); Sheet.open('sheetMe'); };   // ahí están cámara y galería
 $('#meOut').onclick = async () => { Sheet.close('sheetMe'); await App.cloud.signOut(); };
-$('#fileAvatar').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  $('#meUpload').disabled = $('#emptyUpload').disabled = true;
-  toast('Preparando su foto…', 8000);
-  try {
-    const src = await Img.fromFile(file, { min: 300 });
-    const c = Img.avatar(src);
-    src.close?.();
-    const blob = await Img.jpeg(c, 0.92);
-    App.profile = await App.cloud.saveAvatar(blob);
-    await App.cloud.sign([App.profile.avatar_url]);
-    App.pinned = null;
-    Studio.syncMe();
-    Sheet.close('sheetMe');
-    toast('Foto lista. Elige prendas para vestirla.');
-    Look.update();
-  } catch (err) {
-    toast(err.message, 4200);
-  } finally {
-    $('#meUpload').disabled = $('#emptyUpload').disabled = false;
-  }
-});
 
 /* ═══════════════════════════ Acceso ═══════════════════════════ */
 function showAuth(msg = '', ok = false) {
