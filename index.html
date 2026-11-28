@@ -1258,6 +1258,13 @@ const Face = {
       return { canvas: gen, note: '' };
     }
   },
+  /** Altura (px, en una foto de H de alto) justo debajo del mentón, si la cara ya se ubicó antes. No carga el detector. */
+  chin(path, H) {
+    try {
+      const r = JSON.parse(localStorage.getItem(this.key(path)) || 'null');
+      return r?.ok ? (r.oy + r.y1 * Math.cos(r.angle)) * (H / r.H) : null;
+    } catch { return null; }
+  },
   why: (r) => (r.why === 'sin-cara'
     ? 'No ubiqué su cara en la foto base (debe verse de frente), así que esta vez quedó como la dibujó la IA.'
     : 'No pude cargar el detector de cara, así que esta vez quedó como la dibujó la IA. Revisa tu conexión.'),
@@ -1317,26 +1324,50 @@ function garmentDes(g) {
 }
 const cutTag = (g) => (g?.corte && g.corte !== 'regular' ? `@${g.corte}` : '');
 
+/* Parámetros por nombre, tal como los publica cada Space en «Use via API» (/gradio_api/info):
+   el cliente los ordena solo y completa con su valor por defecto cualquiera que el Space agregue. */
 const SPACE_SPECS = {
+  // Gradio 5.38 · ZeroGPU · reserva 120 s de GPU por llamada
   'franciszzj/Leffa': {
     endpoint: '/leffa_predict_vt',
     kinds: ['upper', 'lower', 'overall', 'outer'],
-    // src_image, ref_image, ref_acceleration, step, scale, seed, vt_model_type, vt_garment_type, vt_repaint
-    args: ({ human, garment, kind, cat, seed }) => [
-      human, garment, false, 30, 2.5, seed,
-      LEFFA_MODEL[cat] || 'dress_code',
-      kind === 'lower' ? 'lower_body' : kind === 'overall' ? 'dresses' : 'upper_body',
-      false,
-    ],
+    args: ({ human, garment, kind, cat, seed }) => ({
+      src_image_path: human,
+      ref_image_path: garment,
+      ref_acceleration: false,   // Radio cuyas opciones valen true/false (booleanos, no texto)
+      step: 30,                  // mínimo 30
+      scale: 2.5,
+      seed,                      // máximo 2147483647
+      vt_model_type: LEFFA_MODEL[cat] || 'dress_code',
+      vt_garment_type: kind === 'lower' ? 'lower_body' : kind === 'overall' ? 'dresses' : 'upper_body',
+      vt_repaint: false,
+    }),
   },
+  // Gradio 4.24 · ZeroGPU · su máscara automática solo cubre el torso
   'yisol/IDM-VTON': {
     endpoint: '/tryon',
-    kinds: ['upper', 'outer'],   // su máscara automática solo cubre el torso
-    // dict, garm_img, garment_des, is_checked (máscara automática), is_checked_crop (auto_crop: false), denoise_steps, seed
-    args: ({ human, garment, seed, desc }) => [{ background: human, layers: [], composite: null }, garment, desc, true, false, 30, seed],
+    kinds: ['upper', 'outer'],
+    args: ({ human, garment, seed, desc }) => ({
+      dict: { background: human, layers: [], composite: null },   // ImageEditor
+      garm_img: garment,
+      garment_des: desc,
+      is_checked: true,          // máscara automática
+      is_checked_crop: false,    // auto_crop apagado: no recorta ni estira
+      denoise_steps: 30,         // entre 20 y 40
+      seed,
+    }),
   },
 };
-const LOCAL_BOX = { top: [0.25, 0.18, 0.5, 0.32], bottom: [0.29, 0.46, 0.42, 0.44], dress: [0.25, 0.18, 0.5, 0.64], outerwear: [0.2, 0.16, 0.6, 0.4], shoes: [0.33, 0.9, 0.34, 0.08] };
+/* Vista rápida sin IA: caja [x, y, ancho, alto] como fracción de la foto 3:4, y si la prenda se
+   cuelga del borde de arriba o se apoya en el de abajo. Tops, abrigos y vestidos arrancan en el
+   pecho/hombros (23 % desde arriba), no sobre la cara. */
+const LOCAL_BOX = {
+  top: [0.25, 0.23, 0.5, 0.3, 'arriba'],
+  outerwear: [0.21, 0.23, 0.58, 0.37, 'arriba'],
+  dress: [0.25, 0.23, 0.5, 0.62, 'arriba'],
+  bottom: [0.29, 0.46, 0.42, 0.44, 'arriba'],
+  shoes: [0.33, 0.9, 0.34, 0.08, 'abajo'],
+};
 const Tryon = {
   clients: new Map(),
   lib() {
@@ -1361,9 +1392,15 @@ const Tryon = {
   },
   reason(err) {
     const m = String(err?.message || err || '');
-    if (/quota|exceeded|zerogpu|gpu task|limit/i.test(m)) return 'Se acabó por hoy la cuota gratis de GPU de Hugging Face.';
+    if (/unlogged|running out|runnning out|quota|exceeded/i.test(m)) {
+      return hfToken().startsWith('hf_')
+        ? 'Se acabó por hoy la cuota gratis de GPU de tu cuenta de Hugging Face (Leffa reserva 2 minutos por prenda).'
+        : 'Hugging Face no da más GPU gratis por hoy sin cuenta (2 minutos al día, y Leffa reserva 2 por prenda). Pega el token de una cuenta gratis en «Su foto → Probador».';
+    }
+    if (/no gpu|gpu task|gpu.*(busy|available)|zerogpu/i.test(m)) return 'Las GPU gratis de Hugging Face están ocupadas ahora mismo.';
+    if (/token|unauthori[sz]ed|401|403|invalid.*credentials/i.test(m)) return 'Hugging Face rechazó el token guardado. Revísalo o bórralo en «Su foto → Probador».';
     if (/pause|sleep|runtime|space_error|not found|404|fetch|network|cors|connect|cerró|timeout|tard/i.test(m)) return 'La IA gratuita de Hugging Face no está disponible ahora.';
-    return `La IA gratuita falló (${m.slice(0, 140)}).`;
+    return `La IA gratuita falló (${m.slice(0, 160)}).`;
   },
   async client(space, status) {
     if (!this.clients.has(space)) {
@@ -1372,6 +1409,10 @@ const Tryon = {
       status('Conectando con la IA gratis de Hugging Face…');
       this.clients.set(space, Client.connect(space, {
         ...(token.startsWith('hf_') ? { token } : {}),
+        // Sin «status», el cliente v2 solo entrega «data»: si el Space responde con un error
+        // (cuota de GPU, entrada inválida…) cierra la conexión sin decir por qué.
+        events: ['data', 'status'],
+        record_history: false,   // no guardar en este navegador copias de las fotos enviadas
         status_callback: (s) => { if (['sleeping', 'starting', 'building'].includes(s?.status)) status('El Space gratuito está despertando (puede tardar un minuto)…'); },
       }));
     }
@@ -1381,12 +1422,17 @@ const Tryon = {
     const job = client.submit(endpoint, args);
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; job.cancel?.(); }, 240000);
-    const text = (m) => (Array.isArray(m) ? m.map((x) => x?.message || String(x)).join('; ') : m || '');
+    const text = (m) => (Array.isArray(m) ? m.map((x) => x?.message || String(x)).join('; ') : String(m || ''))
+      .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();   // ZeroGPU manda sus avisos en HTML
     try {
       for await (const m of job) {
         if (m.type === 'status') {
-          if (m.stage === 'error') throw new Error(text(m.message) || 'El Space devolvió un error.');
-          if (m.stage === 'pending' && Number.isFinite(m.position)) status(`En la fila de Hugging Face: puesto ${m.position + 1}`);
+          if (m.stage === 'error') {
+            const msg = [m.title && m.title !== 'Error' ? m.title : '', text(m.message)].filter(Boolean).join(': ');
+            console.warn('[Probador IA] el Space respondió con error:', msg || m);
+            throw new Error(msg || 'El Space devolvió un error.');
+          }
+          if (m.stage === 'pending' && Number.isFinite(m.position)) status(`En la fila de Hugging Face: puesto ${m.position + 1}${Number.isFinite(m.eta) ? ` (≈ ${Math.round(m.eta)} s)` : ''}`);
           else if (m.stage === 'generating') status('La IA está vistiendo el look…');
         } else if (m.type === 'data') return m.data;
       }
@@ -1396,6 +1442,10 @@ const Tryon = {
   /** Un paso de IA: prueba los Spaces en orden y devuelve la imagen como Blob. */
   async aiStep(human, garment, st, seed, status) {
     const { handle_file } = await this.lib();
+    // Como File con nombre y tipo: Gradio las guarda como «persona.jpg» y «prenda.jpg»
+    // (un Blob suelto llega como «blob», sin extensión ni tipo).
+    const asFile = (b, name) => new File([b], `${name}.${b.type === 'image/png' ? 'png' : 'jpg'}`, { type: b.type || 'image/jpeg' });
+    const humanFile = asFile(human, 'persona'), garmentFile = asFile(garment, 'prenda');
     let last = null;
     for (const space of TRYON_SPACES) {
       const spec = SPACE_SPECS[space];
@@ -1403,8 +1453,10 @@ const Tryon = {
       try {
         const client = await this.client(space, status);
         const cat = st.g.categoria, desc = garmentDes(st.g);
-        console.info('[Probador IA]', space, { prenda: st.g.nombre, corte: st.g.corte, vt_model_type: LEFFA_MODEL[cat], garment_des: desc });
-        const data = await this.submit(client, spec.endpoint, spec.args({ human: handle_file(human), garment: handle_file(garment), kind: st.kind, cat, seed, desc }), status);
+        const args = spec.args({ human: handle_file(humanFile), garment: handle_file(garmentFile), kind: st.kind, cat, seed, desc });
+        const sent = Object.fromEntries(Object.entries(args).filter(([, v]) => !(v instanceof Blob) && !v?.background));
+        console.info('[Probador IA]', space, { prenda: st.g.nombre, corte: st.g.corte, ...sent });
+        const data = await this.submit(client, spec.endpoint, args, status);
         const out = Array.isArray(data) ? data[0] : data;
         const url = typeof out === 'string' ? out : out?.url;
         if (!url) throw new Error('El Space no devolvió imagen.');
@@ -1433,14 +1485,18 @@ const Tryon = {
     const av = await Img.decode(await App.cloud.blobOf(App.profile.avatar_url));
     x.drawImage(av, 0, 0, W, H);
     av.close?.();
+    const chin = Face.chin(App.profile.avatar_url, H);   // si ya se ubicó la cara en esta foto
     for (const s of ['dress', 'bottom', 'top', 'outerwear', 'shoes'].filter((k) => sel[k])) {
       const img = await Img.decode(await App.cloud.blobOf(sel[s].url_imagen));
       const [iw, ih] = Img.size(img);
-      const [bx, by, bw, bh] = LOCAL_BOX[s];
+      let [bx, by, bw, bh, hang] = LOCAL_BOX[s];
+      if (chin && (s === 'top' || s === 'outerwear' || s === 'dress')) by = Math.max(by, chin / H + 0.01);   // nunca sobre la cara
       const k = Math.min((bw * W) / iw, (bh * H) / ih);
+      const dw = iw * k, dh = ih * k;
+      const dy = hang === 'abajo' ? (by + bh) * H - dh : by * H;
       x.save();
       x.shadowColor = 'rgba(0,0,0,.28)'; x.shadowBlur = 18; x.shadowOffsetY = 8;
-      x.drawImage(img, bx * W + (bw * W - iw * k) / 2, by * H + (bh * H - ih * k) / 2, iw * k, ih * k);
+      x.drawImage(img, bx * W + (bw * W - dw) / 2, dy, dw, dh);
       x.restore();
       img.close?.();
     }
@@ -2289,5 +2345,4 @@ async function boot() {
 boot();
 </script>
 </body>
-</html>
 </html>
